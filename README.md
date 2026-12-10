@@ -80,22 +80,25 @@ apps/web             the browser app
 Requires Node 24+.
 
 ```bash
-corepack enable pnpm
-pnpm install
-pnpm typecheck
-pnpm test
+npm install
+npm run typecheck   # builds the workspace via project references
+npm test
+npm run dev:signaling
 ```
+
+With the server running, `GET /health` is the keep-alive endpoint and
+`GET /metrics` reports the direct-connection success rate.
 
 ## Roadmap
 
 **Backend**
-- [ ] `protocol` package — every message type defined and validated
-- [ ] Signaling server skeleton with health and graceful shutdown
-- [ ] Peer registry and presence (the radar)
-- [ ] Rooms, 6-digit codes, link/QR tokens
-- [ ] Signal relay for SDP and ICE
-- [ ] Resume re-registration by session ID
-- [ ] Metrics endpoint — connection outcomes by network type
+- [x] `protocol` package — every message type defined and validated
+- [x] Signaling server skeleton with health and graceful shutdown
+- [x] Peer registry and presence (the radar)
+- [x] Rooms, 6-digit codes, link/QR tokens
+- [x] Signal relay for SDP and ICE
+- [x] Resume re-registration by session ID
+- [x] Metrics endpoint — connection outcomes by network type
 - [ ] Deploy to Render with keep-alive
 
 **Milestone:** a deliberately ugly test page that opens a data channel between two devices on different networks, one on mobile data, and moves a file. Everything after that is engineering; everything before it is risk.
