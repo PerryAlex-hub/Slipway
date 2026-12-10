@@ -83,11 +83,22 @@ Requires Node 24+.
 npm install
 npm run typecheck   # builds the workspace via project references
 npm test
-npm run dev:signaling
 ```
 
-With the server running, `GET /health` is the keep-alive endpoint and
-`GET /metrics` reports the direct-connection success rate.
+To try a transfer, run both halves in separate terminals:
+
+```bash
+npm run dev:signaling   # http://localhost:8080
+npm run dev:web         # http://localhost:5173
+```
+
+Open the page twice — or on a phone, using the Network address Vite prints —
+click **Send a file** on one, and either enter the 6-digit code on the other or
+open the link it shows. `GET /metrics` on the signaling server reports the
+direct-connection success rate, which is the number worth watching.
+
+To test across networks rather than on one machine, deploy the signaling
+server and point `VITE_SIGNALING_URL` at it (see `.env.example`).
 
 ## Roadmap
 
@@ -103,8 +114,12 @@ With the server running, `GET /health` is the keep-alive endpoint and
 
 **Milestone:** a deliberately ugly test page that opens a data channel between two devices on different networks, one on mobile data, and moves a file. Everything after that is engineering; everything before it is risk.
 
+- [x] Test page — pairing, data channel, chunked transfer with backpressure, checksum verification, connection reporting
+- [ ] Confirmed working between two real devices on different networks
+
 **Then**
-- [ ] Manifest, chunking, backpressure, multi-gigabyte transfers
+- [ ] Manifest with per-chunk BLAKE3 hashes
+- [ ] Streaming writes to disk, so size is limited by the disk and not by RAM
 - [ ] Resume across tab close
 - [ ] Fingerprint verification phrase
 - [ ] The radar UI

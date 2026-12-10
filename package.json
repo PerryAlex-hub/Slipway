@@ -12,12 +12,13 @@
     "apps/*"
   ],
   "scripts": {
-    "typecheck": "tsc --build",
+    "typecheck": "tsc --build && npm run typecheck --workspace @slipway/web",
     "build": "tsc --build",
     "clean": "tsc --build --clean",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
-    "dev:signaling": "npm run dev --workspace @slipway/signaling"
+    "dev:signaling": "npm run dev --workspace @slipway/signaling",
+    "dev:web": "npm run dev --workspace @slipway/web"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
