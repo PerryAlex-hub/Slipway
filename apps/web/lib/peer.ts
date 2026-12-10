@@ -130,6 +130,17 @@ export class PeerLink {
     };
   }
 
+  /**
+   * Feeds in a signal that arrived before this link existed.
+   *
+   * The answering side only learns it has a peer when the offer shows up, by
+   * which point the subscription inside the constructor is too late to catch
+   * it. Whoever routes that first message hands it back here.
+   */
+  async ingest(payload: unknown): Promise<void> {
+    await this.handleSignal(payload);
+  }
+
   close(): void {
     this.unsubscribe();
     this.pc.close();

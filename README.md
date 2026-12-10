@@ -51,7 +51,9 @@ The signaling server handles a few kilobytes per transfer regardless of file siz
 TypeScript throughout, so the wire protocol is defined once and shared by both ends.
 
 - **Signaling** — Node 24, Fastify, `ws`, `zod`. In-memory state only, no database.
-- **Web** — Vite, React, with the transfer engine as framework-free TypeScript.
+- **Web** — Next.js (App Router) built as a static export, with the signaling,
+  peer and transfer layers as framework-free TypeScript. Nothing renders on a
+  server, so the app is plain files on a CDN.
 - **Hashing** — BLAKE3 via `hash-wasm`, identical in Node and the browser.
 - **Testing** — Vitest for units; Playwright driving two browser contexts for real transfer and resume tests.
 
@@ -92,10 +94,13 @@ npm run dev:signaling   # http://localhost:8080
 npm run dev:web         # http://localhost:5173
 ```
 
-Open the page twice — or on a phone, using the Network address Vite prints —
-click **Send a file** on one, and either enter the 6-digit code on the other or
-open the link it shows. `GET /metrics` on the signaling server reports the
-direct-connection success rate, which is the number worth watching.
+Open the page twice — or on a phone, using the Network address Next prints.
+Devices on the same network find each other automatically: click one on the
+radar, or drop a file onto it. To send anywhere else, choose a file and share
+the 6-digit code, the QR or the link.
+
+`GET /metrics` on the signaling server reports the direct-connection success
+rate, which is the number worth watching.
 
 To test across networks rather than on one machine, deploy the signaling
 server and point `VITE_SIGNALING_URL` at it (see `.env.example`).
@@ -114,7 +119,8 @@ server and point `VITE_SIGNALING_URL` at it (see `.env.example`).
 
 **Milestone:** a deliberately ugly test page that opens a data channel between two devices on different networks, one on mobile data, and moves a file. Everything after that is engineering; everything before it is risk.
 
-- [x] Test page — pairing, data channel, chunked transfer with backpressure, checksum verification, connection reporting
+- [x] Pairing, data channel, chunked transfer with backpressure, per-chunk verification, connection reporting
+- [x] Interface — radar of nearby devices, drag-to-send, code/QR/link pairing, accept step, live progress
 - [ ] Confirmed working between two real devices on different networks
 
 **Then**

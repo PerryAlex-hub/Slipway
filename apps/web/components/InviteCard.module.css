@@ -1,0 +1,45 @@
+.body {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+@media (max-width: 26rem) {
+  .body {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+}
+
+.qr {
+  width: 7rem;
+  height: 7rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #fff;
+  padding: 0.35rem;
+}
+
+.code {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1.1;
+  margin: 0 0 0.35rem;
+}
+
+.link {
+  font-size: 0.75rem;
+  color: var(--muted);
+  word-break: break-all;
+  margin: 0.5rem 0 0;
+}
+
+.expiry {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin: 0.4rem 0 0;
+}

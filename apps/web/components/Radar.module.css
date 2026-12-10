@@ -1,0 +1,133 @@
+.wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-width: 22rem;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+}
+
+.ring {
+  position: absolute;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  animation: pulse 4s ease-out infinite;
+}
+
+.ring:nth-child(1) {
+  width: 46%;
+  height: 46%;
+}
+.ring:nth-child(2) {
+  width: 72%;
+  height: 72%;
+  animation-delay: 1.3s;
+}
+.ring:nth-child(3) {
+  width: 98%;
+  height: 98%;
+  animation-delay: 2.6s;
+}
+
+@keyframes pulse {
+  0% {
+    opacity: 0.15;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0.15;
+    transform: scale(1);
+  }
+}
+
+.self {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 0.25rem;
+  text-align: center;
+  z-index: 1;
+}
+
+.selfBadge {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--border);
+}
+
+.selfName {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.selfLabel {
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+
+.peer {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  gap: 0.2rem;
+  width: 5.5rem;
+  padding: 0.35rem 0.2rem;
+  border-radius: var(--radius);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.peer:hover,
+.peer:focus-visible {
+  background: var(--surface);
+  transform: translate(-50%, -50%) scale(1.04);
+}
+
+.peerBadge {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.peerName {
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.peerType {
+  font-size: 0.625rem;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+
+.over .peerBadge {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.empty {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  padding: 0 1.5rem;
+}

@@ -143,7 +143,12 @@ export class SignalingClient {
       }
     }
 
-    for (const handler of this.handlers.get(message.type) ?? []) {
+    // Iterate a copy. A handler may subscribe another one for the same type —
+    // the answering side builds its PeerLink in response to the first signal,
+    // and that link subscribes in its constructor. Iterating the live Set
+    // would deliver this same message to it, so the offer gets handled twice
+    // and the second answer fails with "called in wrong state: stable".
+    for (const handler of [...(this.handlers.get(message.type) ?? [])]) {
       handler(message);
     }
   }
