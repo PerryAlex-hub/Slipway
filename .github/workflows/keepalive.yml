@@ -1,0 +1,26 @@
+# Render's free tier sleeps a service after ~15 minutes of inactivity, which
+# would drop every open signaling WebSocket. This pings the health endpoint to
+# keep it awake.
+#
+# Set the repository variable SIGNALING_URL to the deployed service origin,
+# e.g. https://slipway-signaling.onrender.com
+#
+# Caveat: GitHub disables scheduled workflows in repositories with no activity
+# for 60 days, and cron timing on free runners is best-effort, not exact.
+
+name: Keep signaling awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: vars.SIGNALING_URL != ''
+    steps:
+      - name: Ping health endpoint
+        run: |
+          curl --fail --silent --show-error --max-time 60 \
+            "${{ vars.SIGNALING_URL }}/health"
