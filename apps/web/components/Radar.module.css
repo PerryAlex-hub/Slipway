@@ -1,133 +1,251 @@
-.wrap {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-  max-width: 22rem;
-  margin: 0 auto;
-  display: grid;
-  place-items: center;
-}
+/*
+ * The radar is the page, not a widget on it.
+ *
+ * Your own device sits low on the canvas and rings expand upward and outward
+ * from it, so the whole viewport reads as signal going out. Peers float on an
+ * arc above, close enough to drop a file onto.
+ */
 
-.ring {
+.stage {
   position: absolute;
-  border: 1px solid var(--border);
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/*
+ * Sits high enough above the bottom dock that the self node's label never
+ * collides with it, on short viewports as well as tall ones.
+ */
+.origin {
+  position: absolute;
+  left: 50%;
+  bottom: max(15.5rem, 30vh);
+  width: 0;
+  height: 0;
+}
+
+/* --------------------------------------------------------------------- */
+/* Ripples                                                                */
+/* --------------------------------------------------------------------- */
+
+.ripple {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 168vmax;
+  height: 168vmax;
+  margin-left: -84vmax;
+  margin-top: -84vmax;
   border-radius: 50%;
-  animation: pulse 4s ease-out infinite;
+  border: 1.5px solid var(--hairline);
+  animation: ripple 7s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  opacity: 0;
 }
 
-.ring:nth-child(1) {
-  width: 46%;
-  height: 46%;
+.ripple:nth-child(1) {
+  animation-delay: 0s;
 }
-.ring:nth-child(2) {
-  width: 72%;
-  height: 72%;
-  animation-delay: 1.3s;
+.ripple:nth-child(2) {
+  animation-delay: 1.75s;
 }
-.ring:nth-child(3) {
-  width: 98%;
-  height: 98%;
-  animation-delay: 2.6s;
+.ripple:nth-child(3) {
+  animation-delay: 3.5s;
+}
+.ripple:nth-child(4) {
+  animation-delay: 5.25s;
 }
 
-@keyframes pulse {
+@keyframes ripple {
   0% {
-    opacity: 0.15;
-    transform: scale(0.94);
+    transform: scale(0.06);
+    opacity: 0;
+    border-color: rgb(108 140 255 / 0.75);
   }
-  50% {
-    opacity: 0.8;
+  10% {
+    opacity: 1;
+  }
+  45% {
+    border-color: rgb(108 140 255 / 0.22);
   }
   100% {
-    opacity: 0.15;
     transform: scale(1);
+    opacity: 0;
+    border-color: rgb(255 255 255 / 0.05);
   }
 }
 
-.self {
-  position: relative;
-  display: grid;
-  place-items: center;
-  gap: 0.25rem;
-  text-align: center;
-  z-index: 1;
+/* Static guide rings, so the field reads even between pulses. */
+.guide {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.035);
+  transform: translate(-50%, -50%);
 }
 
-.selfBadge {
-  width: 3.25rem;
-  height: 3.25rem;
+/* --------------------------------------------------------------------- */
+/* Self                                                                   */
+/* --------------------------------------------------------------------- */
+
+.self {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  pointer-events: auto;
+}
+
+.selfNode {
+  width: 5rem;
+  height: 5rem;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: 1px solid var(--border);
+  color: #fff;
+  background:
+    radial-gradient(120% 120% at 30% 20%, rgb(255 255 255 / 0.22), transparent 60%),
+    var(--accent-grad);
+  animation: breathe 4.5s ease-in-out infinite;
+  position: relative;
+}
+
+.selfNode::after {
+  content: "";
+  position: absolute;
+  inset: -0.55rem;
+  border-radius: 50%;
+  border: 1px solid rgb(108 140 255 / 0.22);
+}
+
+.selfMeta {
+  text-align: center;
+  display: grid;
+  gap: 0.15rem;
 }
 
 .selfName {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .selfLabel {
   font-size: 0.6875rem;
-  color: var(--muted);
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
+
+/* --------------------------------------------------------------------- */
+/* Peers                                                                  */
+/* --------------------------------------------------------------------- */
 
 .peer {
   position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
   display: grid;
-  place-items: center;
-  gap: 0.2rem;
-  width: 5.5rem;
-  padding: 0.35rem 0.2rem;
-  border-radius: var(--radius);
-  transition: background 0.15s ease, transform 0.15s ease;
+  justify-items: center;
+  gap: 0.55rem;
+  width: 7rem;
+  padding: 0.5rem 0.25rem;
+  border-radius: var(--r-lg);
+  pointer-events: auto;
+  animation:
+    rise 0.55s var(--ease-spring) backwards,
+    drift 6s ease-in-out infinite;
+  transition: filter 0.25s var(--ease-out);
 }
 
-.peer:hover,
-.peer:focus-visible {
-  background: var(--surface);
-  transform: translate(-50%, -50%) scale(1.04);
-}
-
-.peerBadge {
-  width: 2.75rem;
-  height: 2.75rem;
+.peerNode {
+  width: 4.25rem;
+  height: 4.25rem;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  transition: border-color 0.15s ease, background 0.15s ease;
+  color: var(--ink);
+  background: var(--glass-strong);
+  border: 1px solid var(--hairline-bright);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.8);
+  transition:
+    transform 0.3s var(--ease-spring),
+    border-color 0.25s var(--ease-out),
+    box-shadow 0.3s var(--ease-out),
+    background 0.25s var(--ease-out);
+}
+
+.peer:hover .peerNode,
+.peer:focus-visible .peerNode {
+  transform: scale(1.09);
+  border-color: rgb(108 140 255 / 0.65);
+  background: rgb(108 140 255 / 0.14);
+  box-shadow:
+    0 14px 40px -14px rgb(0 0 0 / 0.9),
+    0 0 36px -8px var(--accent-glow);
 }
 
 .peerName {
-  font-size: 0.75rem;
-  line-height: 1.25;
+  font-size: 0.8125rem;
+  font-weight: 550;
   text-align: center;
+  line-height: 1.25;
 }
 
-.peerType {
-  font-size: 0.625rem;
-  color: var(--muted);
+.peerKind {
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
   text-transform: capitalize;
+  margin-top: -0.4rem;
 }
 
-.over .peerBadge {
+/* Dragging a file over a peer. */
+.over {
+  animation-play-state: paused;
+}
+
+.over .peerNode {
+  transform: scale(1.16);
   border-color: var(--accent);
-  background: var(--accent-soft);
+  background: rgb(108 140 255 / 0.22);
+  box-shadow:
+    0 0 0 6px rgb(108 140 255 / 0.12),
+    0 0 48px -6px var(--accent-glow);
+}
+
+.over .peerName {
   color: var(--accent);
 }
 
+/* --------------------------------------------------------------------- */
+/* Empty state                                                            */
+/* --------------------------------------------------------------------- */
+
 .empty {
   position: absolute;
-  bottom: 0.5rem;
   left: 0;
-  right: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  width: min(22rem, 80vw);
   text-align: center;
+  color: var(--ink-faint);
   font-size: 0.8125rem;
-  color: var(--muted);
-  padding: 0 1.5rem;
+  line-height: 1.6;
+  animation: fade 0.8s var(--ease-out) 0.3s backwards;
+}
+
+.emptyTitle {
+  display: block;
+  color: var(--ink-dim);
+  font-size: 0.9375rem;
+  font-weight: 550;
+  margin-bottom: 0.3rem;
+  letter-spacing: -0.01em;
 }

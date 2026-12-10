@@ -3,6 +3,7 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import type { Invite } from "@/hooks/useSlipway";
+import { CheckIcon, CopyIcon } from "./Icons";
 import styles from "./InviteCard.module.css";
 import ui from "./ui.module.css";
 
@@ -24,7 +25,11 @@ export function InviteCard({ invite }: { invite: Invite }) {
 
   useEffect(() => {
     if (!url) return;
-    void QRCode.toDataURL(url, { margin: 1, width: 320 }).then(setQr);
+    void QRCode.toDataURL(url, {
+      margin: 0,
+      width: 420,
+      color: { dark: "#07080c", light: "#ffffff" },
+    }).then(setQr);
   }, [url]);
 
   useEffect(() => {
@@ -45,31 +50,48 @@ export function InviteCard({ invite }: { invite: Invite }) {
   const seconds = Math.max(0, Math.floor((remaining % 60000) / 1000));
 
   return (
-    <section className={ui.panel}>
-      <h2 className={ui.panelTitle}>Waiting for the other device</h2>
-      <div className={styles.body}>
+    <>
+      <div className={styles.qrWrap}>
         {qr ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className={styles.qr} src={qr} alt={`QR code for ${url}`} />
+          <img className={styles.qr} src={qr} alt={`QR code linking to ${url}`} />
         ) : (
-          <div className={styles.qr} />
+          <div className={styles.qrSkeleton} />
         )}
-        <div>
-          <p className={ui.muted}>Enter this code on the other device</p>
-          <p className={styles.code}>{invite.code}</p>
-          <div className={ui.row}>
-            <button type="button" className={ui.btn} onClick={() => void copy()}>
-              {copied ? "Copied" : "Copy link"}
-            </button>
-          </div>
-          <p className={styles.link}>{url}</p>
-          <p className={styles.expiry}>
-            {remaining > 0
-              ? `Expires in ${minutes}:${String(seconds).padStart(2, "0")}`
-              : "Expired — start again"}
-          </p>
-        </div>
       </div>
-    </section>
+
+      <p className={ui.faint} style={{ textAlign: "center", marginBottom: "0.5rem" }}>
+        Scan it, or type this code on the other device
+      </p>
+
+      <div className={styles.digits}>
+        {invite.code.split("").map((digit, index) => (
+          <span
+            key={`${index}-${digit}`}
+            className={styles.digit}
+            style={{ animationDelay: `${index * 55}ms` }}
+          >
+            {digit}
+          </span>
+        ))}
+      </div>
+
+      <p className={styles.waiting}>
+        <span className={styles.spinner} />
+        Waiting for the other device…
+      </p>
+
+      <div className={styles.footer}>
+        <span className={styles.expiry}>
+          {remaining > 0
+            ? `Expires in ${minutes}:${String(seconds).padStart(2, "0")}`
+            : "Expired — start again"}
+        </span>
+        <button type="button" className={ui.btn} onClick={() => void copy()}>
+          {copied ? <CheckIcon size={15} /> : <CopyIcon />}
+          {copied ? "Copied" : "Copy link"}
+        </button>
+      </div>
+    </>
   );
 }

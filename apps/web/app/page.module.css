@@ -1,90 +1,237 @@
-.page {
-  max-width: 34rem;
-  margin: 0 auto;
-  padding: 1.5rem 1rem 5rem;
-  display: grid;
-  gap: 1rem;
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
 }
 
-.header {
+/* Slow-moving colour behind everything, so the canvas is never flat black. */
+.aurora {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60vmax 50vmax at 50% 112%, rgb(108 140 255 / 0.2), transparent 62%),
+    radial-gradient(44vmax 40vmax at 12% 8%, rgb(157 108 255 / 0.13), transparent 60%),
+    radial-gradient(40vmax 36vmax at 92% 18%, rgb(79 209 255 / 0.1), transparent 60%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-0) 60%);
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: radial-gradient(
+    rgb(255 255 255 / 0.035) 1px,
+    transparent 1px
+  );
+  background-size: 3px 3px;
+  mask-image: radial-gradient(70vmax 60vmax at 50% 100%, #000, transparent 75%);
+  -webkit-mask-image: radial-gradient(70vmax 60vmax at 50% 100%, #000, transparent 75%);
+}
+
+/* --------------------------------------------------------------------- */
+/* Top bar                                                                */
+/* --------------------------------------------------------------------- */
+
+.top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 0.25rem;
+  padding: 1.1rem 1.25rem;
+  animation: fade 0.7s var(--ease-out);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.brandMark {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--accent-grad);
+  box-shadow: 0 6px 18px -8px var(--accent-glow);
 }
 
 .wordmark {
-  font-size: 1.125rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
   margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 620;
+  letter-spacing: -0.02em;
 }
 
-.tagline {
-  font-size: 0.75rem;
-  color: var(--muted);
-  margin: 0.1rem 0 0;
+.topRight {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.state {
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.7rem 0.3rem 0.55rem;
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--hairline);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   font-size: 0.75rem;
-  color: var(--muted);
+  color: var(--ink-dim);
   white-space: nowrap;
 }
 
 .dot {
-  display: inline-block;
-  width: 0.45rem;
-  height: 0.45rem;
+  width: 0.4rem;
+  height: 0.4rem;
   border-radius: 50%;
-  margin-right: 0.35rem;
-  background: var(--muted);
+  background: var(--ink-faint);
+  flex: none;
 }
 
 .dotReady {
   background: var(--ok);
+  box-shadow: 0 0 0 3px rgb(73 224 139 / 0.15);
 }
 
 .dotOffline {
   background: var(--bad);
+  box-shadow: 0 0 0 3px rgb(255 107 122 / 0.15);
 }
 
-.offline {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: 1rem 1.125rem;
+.iconBtn {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink-dim);
+  background: var(--glass);
+  border: 1px solid var(--hairline);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    color 0.2s var(--ease-out),
+    background 0.2s var(--ease-out),
+    transform 0.2s var(--ease-spring);
 }
 
-.offline code {
+.iconBtn:hover {
+  color: var(--ink);
+  background: var(--glass-strong);
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------- */
+/* Bottom dock                                                            */
+/* --------------------------------------------------------------------- */
+
+.dock {
+  position: absolute;
+  left: 50%;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 20;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  width: min(26rem, calc(100vw - 2rem));
+  animation: rise 0.6s var(--ease-spring) 0.15s backwards;
+}
+
+.dockHint {
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+.dockActions {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.4rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.035);
+  border: 1px solid var(--hairline);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow: 0 20px 50px -24px rgb(0 0 0 / 0.95);
+}
+
+.dockActions > * {
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------- */
+/* Drop overlay                                                           */
+/* --------------------------------------------------------------------- */
+
+.dropVeil {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: rgb(7 8 12 / 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: fade 0.2s var(--ease-out);
+  pointer-events: none;
+}
+
+.dropInner {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 2.5rem 3rem;
+  border-radius: var(--r-xl);
+  border: 1.5px dashed rgb(108 140 255 / 0.5);
+  background: rgb(108 140 255 / 0.07);
+  text-align: center;
+}
+
+.dropTitle {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* --------------------------------------------------------------------- */
+/* Offline                                                                */
+/* --------------------------------------------------------------------- */
+
+.offlineNote {
+  margin: 0;
   font-size: 0.8125rem;
+  line-height: 1.65;
+  color: var(--ink-dim);
+}
+
+.offlineNote code {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--r-sm);
+  background: rgb(0 0 0 / 0.35);
+  border: 1px solid var(--hairline);
+  font-size: 0.75rem;
   word-break: break-all;
-}
-
-.sendRow {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.joinRow {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  flex-wrap: wrap;
 }
 
 .error {
   font-size: 0.8125rem;
   color: var(--bad);
-  margin: 0.5rem 0 0;
-}
-
-.footer {
-  font-size: 0.75rem;
-  color: var(--muted);
   text-align: center;
-  margin: 0;
+  margin: 0.75rem 0 0;
 }

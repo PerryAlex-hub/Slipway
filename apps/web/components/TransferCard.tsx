@@ -3,52 +3,103 @@
 import { useEffect, useState } from "react";
 import type { TransferState } from "@/hooks/useSlipway";
 import { formatBytes, type ReceivedFile } from "@/lib/transfer";
+import { CheckIcon, DownloadIcon } from "./Icons";
 import styles from "./TransferCard.module.css";
 import ui from "./ui.module.css";
+
+const RADIUS = 66;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export function TransferCard({
   transfer,
   received,
+  awaitingDecision,
   onAccept,
   onDecline,
   onCancel,
-  awaitingDecision,
 }: {
   transfer: TransferState;
   received: ReceivedFile | null;
+  awaitingDecision: boolean;
   onAccept: () => void;
   onDecline: () => void;
   onCancel: () => void;
-  awaitingDecision: boolean;
 }) {
   const progress = transfer.progress;
   const percent = progress?.totalBytes
     ? (progress.bytes / progress.totalBytes) * 100
     : 0;
+  const done = transfer.status === "done";
 
   return (
-    <section className={ui.panel}>
-      <h2 className={ui.panelTitle}>
-        {transfer.direction === "sending" ? "Sending" : "Receiving"}
-      </h2>
+    <>
+      <div className={styles.dial}>
+        <svg className={styles.ring} viewBox="0 0 152 152" aria-hidden>
+          <defs>
+            <linearGradient id="slipwayRing" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#6c8cff" />
+              <stop offset="55%" stopColor="#9d6cff" />
+              <stop offset="100%" stopColor="#4fd1ff" />
+            </linearGradient>
+          </defs>
+          <circle
+            className={styles.ringTrack}
+            cx="76"
+            cy="76"
+            r={RADIUS}
+            fill="none"
+            strokeWidth="7"
+          />
+          <circle
+            className={styles.ringFill}
+            cx="76"
+            cy="76"
+            r={RADIUS}
+            fill="none"
+            strokeWidth="7"
+            strokeDasharray={CIRCUMFERENCE}
+            strokeDashoffset={CIRCUMFERENCE * (1 - percent / 100)}
+          />
+        </svg>
 
-      <div className={styles.head}>
-        <span className={styles.name}>{transfer.name}</span>
-        <span className={styles.size}>{formatBytes(transfer.size)}</span>
+        <div className={styles.dialInner}>
+          {done ? (
+            <span className={styles.doneMark}>
+              <CheckIcon size={26} />
+            </span>
+          ) : (
+            <>
+              <span className={styles.percent}>{Math.round(percent)}%</span>
+              <span className={styles.dialLabel}>
+                {transfer.direction === "sending" ? "sending" : "receiving"}
+              </span>
+            </>
+          )}
+        </div>
       </div>
 
-      <div className={styles.track}>
-        <div className={styles.fill} style={{ width: `${percent}%` }} />
+      <div className={styles.file}>
+        <span className={styles.fileName}>{transfer.name}</span>
+        <span className={styles.fileSize}>{formatBytes(transfer.size)}</span>
       </div>
 
-      {progress && (
+      {progress && !awaitingDecision && (
         <div className={styles.stats}>
-          <span>
-            {formatBytes(progress.bytes)} · {percent.toFixed(0)}%
+          <span className={styles.stat}>
+            <span className={styles.statValue}>{formatBytes(progress.bytes)}</span>
+            <span className={styles.statLabel}>moved</span>
           </span>
-          <span>{formatBytes(progress.bytesPerSecond)}/s</span>
-          <span>
-            {progress.chunks}/{progress.totalChunks} chunks
+          <span className={styles.stat}>
+            <span className={styles.statValue}>
+              {formatBytes(progress.bytesPerSecond)}/s
+            </span>
+            <span className={styles.statLabel}>speed</span>
+          </span>
+          <span className={styles.stat}>
+            <span className={styles.statValue}>
+              {progress.chunks}/{progress.totalChunks}
+            </span>
+            <span className={styles.statLabel}>chunks</span>
           </span>
         </div>
       )}
@@ -59,9 +110,12 @@ export function TransferCard({
         awaitingDecision={awaitingDecision}
       />
 
-      <div className={`${ui.row} ${styles.actions}`}>
-        {awaitingDecision && (
+      <div className={styles.actions}>
+        {awaitingDecision ? (
           <>
+            <button type="button" className={ui.btn} onClick={onDecline}>
+              Decline
+            </button>
             <button
               type="button"
               className={`${ui.btn} ${ui.btnPrimary}`}
@@ -69,29 +123,25 @@ export function TransferCard({
             >
               Accept
             </button>
-            <button type="button" className={ui.btn} onClick={onDecline}>
-              Decline
-            </button>
           </>
-        )}
-
-        {received && transfer.status === "done" && (
-          <SaveLink file={received} />
-        )}
-
-        {transfer.status !== "done" && !awaitingDecision && (
-          <button type="button" className={`${ui.btn} ${ui.btnQuiet}`} onClick={onCancel}>
+        ) : done ? (
+          <>
+            <button type="button" className={ui.btn} onClick={onCancel}>
+              Done
+            </button>
+            {received && <SaveLink file={received} />}
+          </>
+        ) : (
+          <button
+            type="button"
+            className={`${ui.btn} ${ui.btnDanger}`}
+            onClick={onCancel}
+          >
             Cancel
           </button>
         )}
-
-        {transfer.status === "done" && (
-          <button type="button" className={`${ui.btn} ${ui.btnQuiet}`} onClick={onCancel}>
-            Done
-          </button>
-        )}
       </div>
-    </section>
+    </>
   );
 }
 
@@ -106,18 +156,18 @@ function Status({
 }) {
   if (awaitingDecision) {
     return (
-      <p className={styles.status}>Accept this file to start the transfer.</p>
+      <p className={styles.status}>
+        Accept to start. Nothing moves until you do.
+      </p>
     );
   }
 
   switch (transfer.status) {
     case "pairing":
-      return <p className={`${styles.status} ${ui.muted}`}>Pairing…</p>;
+      return <p className={styles.status}>Opening a direct connection…</p>;
     case "waiting":
       return (
-        <p className={`${styles.status} ${ui.muted}`}>
-          Waiting for the other device to accept…
-        </p>
+        <p className={styles.status}>Waiting for the other device to accept…</p>
       );
     case "declined":
       return <p className={styles.status}>The other device declined.</p>;
@@ -129,10 +179,14 @@ function Status({
       );
     case "done":
       return (
-        <p className={`${styles.status} ${ui.ok}`}>
-          {received
-            ? "Received — every chunk verified."
-            : "Sent."}
+        <p className={styles.status}>
+          {received ? (
+            <span className={styles.verified}>
+              <CheckIcon size={14} /> Every chunk verified
+            </span>
+          ) : (
+            "Sent — it never touched a server."
+          )}
         </p>
       );
     default:
@@ -152,8 +206,14 @@ function SaveLink({ file }: { file: ReceivedFile }) {
 
   if (!url) return null;
   return (
-    <a className={styles.save} href={url} download={file.name}>
-      Save {file.name}
+    <a
+      className={`${ui.btn} ${ui.btnPrimary}`}
+      href={url}
+      download={file.name}
+      style={{ textDecoration: "none" }}
+    >
+      <DownloadIcon size={17} />
+      Save
     </a>
   );
 }
