@@ -1,0 +1,80 @@
+.digits {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  margin: 0.25rem 0 1.1rem;
+}
+
+.digit {
+  flex: 1;
+  max-width: 3.1rem;
+  aspect-ratio: 3 / 4;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  animation: rise 0.4s var(--ease-out) backwards;
+}
+
+.qrWrap {
+  display: grid;
+  place-items: center;
+  margin-bottom: 1rem;
+}
+
+.qr {
+  width: 9.5rem;
+  height: 9.5rem;
+  border-radius: var(--r-md);
+  background: #fff;
+  padding: 0.55rem;
+  animation: rise 0.45s var(--ease-out) 0.08s backwards;
+}
+
+.qrSkeleton {
+  width: 9.5rem;
+  height: 9.5rem;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.waiting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+.spinner {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  border: 1.5px solid rgb(255 255 255 / 0.14);
+  border-top-color: var(--ink);
+  animation: spin 0.85s linear infinite;
+  flex: none;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.expiry {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}

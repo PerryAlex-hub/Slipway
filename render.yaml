@@ -1,0 +1,25 @@
+# Render blueprint for the signaling server.
+#
+# Only signaling runs here. The web app is static and belongs on a CDN, and
+# there is no TURN relay — a relayed transfer would push file bytes through
+# this service and through any free bandwidth allowance in a single use.
+#
+# After the first deploy, set the repository variable SIGNALING_URL to this
+# service's URL so the keep-alive workflow can reach /health.
+
+services:
+  - type: web
+    name: slipway-signaling
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: node apps/signaling/dist/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: LOG_LEVEL
+        value: info
+      # Leave IP_SALT unset to regenerate it per boot. Set it only if local
+      # room ids need to stay stable across restarts.

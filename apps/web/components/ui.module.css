@@ -1,0 +1,82 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.62rem 1.05rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  transition:
+    background 0.18s var(--ease-out),
+    border-color 0.18s var(--ease-out),
+    color 0.18s var(--ease-out),
+    opacity 0.18s var(--ease-out);
+}
+
+.btn:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.06);
+  border-color: var(--line-3);
+}
+
+.btn:active:not(:disabled) {
+  background: rgb(255 255 255 / 0.1);
+}
+
+/* Solid white, dark text. The only "loud" element in the interface. */
+.btnPrimary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #0a0a0b;
+  font-weight: 560;
+}
+
+.btnPrimary:hover:not(:disabled) {
+  background: #fff;
+  border-color: #fff;
+}
+
+.btnPrimary:active:not(:disabled) {
+  background: #e2e2e4;
+  border-color: #e2e2e4;
+}
+
+.btnGhost {
+  border-color: transparent;
+  color: var(--ink-2);
+  padding: 0.4rem 0.7rem;
+}
+
+.btnGhost:hover:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+
+.row {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.muted {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.faint {
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  margin: 0;
+}
+
+.alert {
+  color: var(--alert);
+}

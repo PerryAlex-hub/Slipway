@@ -51,15 +51,17 @@ The signaling server handles a few kilobytes per transfer regardless of file siz
 TypeScript throughout, so the wire protocol is defined once and shared by both ends.
 
 - **Signaling** — Node 24, Fastify, `ws`, `zod`. In-memory state only, no database.
-- **Web** — Vite, React, with the transfer engine as framework-free TypeScript.
-- **Hashing** — BLAKE3 via `hash-wasm`, identical in Node and the browser.
-- **Testing** — Vitest for units; Playwright driving two browser contexts for real transfer and resume tests.
+- **Web** — Next.js (App Router) built as a static export, with the signaling,
+  peer and transfer layers as framework-free TypeScript. Nothing renders on a
+  server, so the app is plain files on a CDN.
+- **Hashing** — SHA-256 via `crypto.subtle`, per chunk, with no dependency to ship.
+- **Testing** — Vitest for units. Transfer and resume are exercised by driving two browser contexts by hand.
 
 ### Hosting, at zero cost
 
 | Piece | Where |
 |---|---|
-| Web app (static) | Cloudflare Pages |
+| Web app (static) | Vercel (or any static host) |
 | Signaling server | Render free tier |
 | NAT discovery | Public STUN |
 | Relay (TURN) | None — direct connections only |
@@ -70,9 +72,9 @@ No TURN relay is a deliberate choice: relaying a 100GB transfer would cost real 
 
 ```
 packages/protocol    message schemas, shared types, chunk-sizing rules
-packages/transfer    manifest, chunking, bitmap, resume engine
 apps/signaling       the signaling server
-apps/web             the browser app
+apps/web             the browser app, plus the peer, transfer and
+                     storage layers as framework-free TypeScript
 ```
 
 ## Development
@@ -80,31 +82,91 @@ apps/web             the browser app
 Requires Node 24+.
 
 ```bash
-corepack enable pnpm
-pnpm install
-pnpm typecheck
-pnpm test
+npm install
+npm run typecheck   # builds the workspace via project references
+npm test
 ```
+
+To try a transfer, run both halves in separate terminals:
+
+```bash
+npm run dev:signaling   # http://localhost:8080
+npm run dev:web         # http://localhost:5173
+```
+
+Open the page twice — or on a phone, using the Network address Next prints.
+Devices on the same network find each other automatically: click one on the
+radar, or drop a file onto it. To send anywhere else, choose a file and share
+the 6-digit code, the QR or the link.
+
+`GET /metrics` on the signaling server reports the direct-connection success
+rate, which is the number worth watching.
+
+To test across networks rather than on one machine, deploy the signaling
+server and point `NEXT_PUBLIC_SIGNALING_URL` at it (see `.env.example`).
+
+## Deploying
+
+Two independent deploys. They only need to know each other's URL.
+
+### Signaling, on Render
+
+`render.yaml` is a Blueprint, so New → Blueprint against this repo is the
+whole setup. It builds from the repository root (`npm ci && npm run build`)
+because the server imports `@slipway/protocol`, and starts
+`apps/signaling/dist/index.js`. Render supplies `PORT`.
+
+Then set a repository variable `SIGNALING_URL` to the service origin, which
+is what the keep-alive workflow pings. Without it the free instance sleeps
+after ~15 minutes and drops every open WebSocket.
+
+### Web app, on Vercel
+
+`vercel.json` covers it. Import the repo with the root directory left at the
+repository root — not `apps/web` — and set one environment variable:
+
+```
+NEXT_PUBLIC_SIGNALING_URL=wss://your-service.onrender.com/ws
+```
+
+Three things that are easy to get wrong:
+
+- **`wss://`, not `ws://`.** An HTTPS page cannot open an insecure socket.
+- **The variable is baked in at build time**, as every `NEXT_PUBLIC_` value
+  is. Changing it in the dashboard does nothing until the next deploy.
+- **The build must run from the repository root.** `@slipway/protocol`
+  resolves to its compiled `dist/`, which is not committed, so
+  `next build` on its own fails on a clean checkout with an unresolved
+  import. The configured build command compiles the workspace first.
+
+`framework` is `null` on purpose. The export is plain static files, so there
+is nothing for a Next.js adapter to do, and bypassing it means the output is
+exactly what `npm run build` produces locally.
 
 ## Roadmap
 
 **Backend**
-- [ ] `protocol` package — every message type defined and validated
-- [ ] Signaling server skeleton with health and graceful shutdown
-- [ ] Peer registry and presence (the radar)
-- [ ] Rooms, 6-digit codes, link/QR tokens
-- [ ] Signal relay for SDP and ICE
-- [ ] Resume re-registration by session ID
-- [ ] Metrics endpoint — connection outcomes by network type
-- [ ] Deploy to Render with keep-alive
+- [x] `protocol` package — every message type defined and validated
+- [x] Signaling server skeleton with health and graceful shutdown
+- [x] Peer registry and presence (the radar)
+- [x] Rooms, 6-digit codes, link/QR tokens
+- [x] Signal relay for SDP and ICE
+- [x] Resume re-registration by session ID
+- [x] Metrics endpoint — connection outcomes by network type
+- [ ] Deploy to Render with keep-alive (configured, not yet deployed)
 
 **Milestone:** a deliberately ugly test page that opens a data channel between two devices on different networks, one on mobile data, and moves a file. Everything after that is engineering; everything before it is risk.
 
+- [x] Pairing, data channel, chunked transfer with backpressure, per-chunk verification, connection reporting
+- [x] Interface — radar of nearby devices, drag-to-send, code/QR/link pairing, accept step, live progress
+- [x] Text messages — send a link or a note that shows up as text, with no file to download
+- [ ] Confirmed working between two real devices on different networks
+
 **Then**
-- [ ] Manifest, chunking, backpressure, multi-gigabyte transfers
-- [ ] Resume across tab close
+- [ ] Manifest with per-chunk BLAKE3 hashes
+- [x] Streaming writes to storage, so size is bounded by the disk and not by RAM
+- [x] Resume across tab close — the receiver keeps a chunk bitmap and the sender skips what is already there
 - [ ] Fingerprint verification phrase
-- [ ] The radar UI
 - [ ] Folder transfers
 
 **Later**

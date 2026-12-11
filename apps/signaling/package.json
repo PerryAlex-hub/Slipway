@@ -1,0 +1,25 @@
+{
+  "name": "@slipway/signaling",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Slipway signaling server. Pairs peers and forwards WebRTC negotiation; never touches file data.",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc --build",
+    "clean": "tsc --build --clean",
+    "dev": "node --watch --experimental-strip-types src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@fastify/websocket": "^11.0.1",
+    "@slipway/protocol": "*",
+    "fastify": "^5.2.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.5.13",
+    "ws": "^8.23.2"
+  }
+}
