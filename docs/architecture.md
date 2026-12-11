@@ -12,7 +12,7 @@ Everything else in this document follows from that.
 
 | Piece | Technology | Hosting |
 |---|---|---|
-| Web app (static) | Vite, React, TypeScript | Cloudflare Pages |
+| Web app (static) | Next.js 16, React 19, TypeScript | Any static host (Vercel, Cloudflare Pages) |
 | Signaling server | Node 24, Fastify, `ws` | Render free tier |
 | NAT discovery | Public STUN servers | — |
 | Relay | None | — |
