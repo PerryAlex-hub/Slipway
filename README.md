@@ -126,7 +126,7 @@ server and point `VITE_SIGNALING_URL` at it (see `.env.example`).
 
 **Then**
 - [ ] Manifest with per-chunk BLAKE3 hashes
-- [ ] Streaming writes to disk, so size is limited by the disk and not by RAM
+- [x] Streaming writes to storage, so size is bounded by the disk and not by RAM
 - [ ] Resume across tab close
 - [ ] Fingerprint verification phrase
 - [ ] Folder transfers

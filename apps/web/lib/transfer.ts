@@ -6,18 +6,19 @@ import {
   chunkRange,
   chunkSizeFor,
 } from "@slipway/protocol";
+import { openSink, type FileSink, type SinkKind } from "./sink";
 
 /**
  * File transfer over an open data channel.
  *
  * Provisional. It has the pieces that are hard to retrofit — backpressure,
- * per-chunk verification, an accept step before any bytes move — but not the
- * manifest with BLAKE3 hashes, positional disk writes or resume. The receiver
- * assembles in memory, so this is not yet the unlimited-size path the
- * architecture describes.
+ * per-chunk verification, an accept step before any bytes move, positional
+ * writes to storage — but not yet the manifest with BLAKE3 hashes or resume
+ * across a closed tab.
  *
- * Chunks are hashed as they are read rather than up front, so the sender
- * never holds the whole file in memory. The receiver still does.
+ * Neither side holds the file in memory. The sender hashes each chunk as it
+ * reads it; the receiver writes each verified chunk straight to its sink at
+ * the right offset.
  */
 
 export interface Progress {
@@ -31,7 +32,9 @@ export interface Progress {
 export interface ReceivedFile {
   name: string;
   size: number;
-  blob: Blob;
+  /** Null when the bytes went straight to a path the user chose. */
+  blob: Blob | null;
+  where: SinkKind;
 }
 
 export interface ReceivedText {
@@ -42,7 +45,8 @@ export interface ReceivedText {
 export interface IncomingOffer {
   name: string;
   size: number;
-  accept: () => void;
+  /** Resolves once somewhere to write has been opened. */
+  accept: () => Promise<void>;
   decline: () => void;
 }
 
@@ -77,7 +81,9 @@ export class TransferSession {
   private pendingChunk: Extract<Control, { t: "chunk" }> | undefined;
   private pendingFrames: ArrayBuffer[] = [];
   private pendingBytes = 0;
-  private chunks: ArrayBuffer[] = [];
+  private sink: FileSink | undefined;
+  private writes: Array<Promise<void>> = [];
+  private stored = 0;
   private receivedBytes = 0;
   private startedAt = 0;
 
@@ -176,6 +182,8 @@ export class TransferSession {
   cancel(reason = "Cancelled"): void {
     this.cancelled = true;
     this.accepted?.(false);
+    void this.sink?.abort();
+    this.sink = undefined;
     if (this.channel.readyState === "open") this.post({ t: "cancel", reason });
   }
 
@@ -197,12 +205,16 @@ export class TransferSession {
     switch (control.t) {
       case "offer": {
         this.incoming = control;
-        this.chunks = new Array<ArrayBuffer>(control.chunkCount);
         this.receivedBytes = 0;
+        this.stored = 0;
+        this.writes = [];
         this.handlers.onIncomingOffer?.({
           name: control.name,
           size: control.size,
-          accept: () => {
+          accept: async () => {
+            // Opening the sink has to happen inside the click that accepted,
+            // or the browser blocks the save picker as unprompted.
+            this.sink = await openSink(control.name);
             this.startedAt = performance.now();
             this.post({ t: "accept" });
           },
@@ -257,36 +269,43 @@ export class TransferSession {
 
     // Verify before keeping it. A corrupt chunk should surface here, not as a
     // broken file after an hour of transfer.
-    void sha256Hex(chunk).then((digest) => {
+    const offer = this.incoming;
+    const write = sha256Hex(chunk).then(async (digest) => {
       if (digest !== header.digest) {
         this.fail(new Error(`Chunk ${header.index} failed verification`));
         return;
       }
-      this.chunks[header.index] = chunk;
+      await this.sink?.write(header.index * offer.chunkSize, chunk);
+      this.stored += chunk.byteLength;
     });
+    this.writes.push(write);
   }
 
   private async finish(): Promise<void> {
     const offer = this.incoming;
-    if (!offer) return;
+    const sink = this.sink;
+    if (!offer || !sink) return;
 
-    // Let any in-flight chunk verification settle.
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Verification and the writes it gates are async, so the footer can
+    // arrive before the last chunk has landed.
+    await Promise.all(this.writes);
 
-    const missing = this.chunks.findIndex((chunk) => chunk === undefined);
-    if (missing !== -1) {
-      this.fail(new Error(`Chunk ${missing} never arrived`));
-      return;
-    }
-
-    const blob = new Blob(this.chunks);
-    if (blob.size !== offer.size) {
+    if (this.stored !== offer.size) {
+      await sink.abort();
       this.fail(
-        new Error(`Expected ${offer.size} bytes but assembled ${blob.size}`),
+        new Error(`Expected ${offer.size} bytes but stored ${this.stored}`),
       );
       return;
     }
-    this.handlers.onReceived?.({ name: offer.name, size: offer.size, blob });
+
+    const result = await sink.close();
+    this.sink = undefined;
+    this.handlers.onReceived?.({
+      name: offer.name,
+      size: offer.size,
+      blob: result.blob,
+      where: result.kind,
+    });
   }
 
   private post(control: Control): void {

@@ -4,6 +4,7 @@ import type { PeerInfo } from "@slipway/protocol";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PeerLink, detectNetworkType, type ConnectionFacts } from "@/lib/peer";
 import { SignalingClient, detectDeviceType } from "@/lib/signaling";
+import { sweepStaleFiles } from "@/lib/sink";
 import {
   TransferSession,
   type IncomingOffer,
@@ -102,7 +103,11 @@ export function useSlipway() {
           setTransfer((current) =>
             current ? { ...current, status: "done" } : current,
           );
-          note(`Received ${file.name}`);
+          note(
+            file.where === "disk"
+              ? `Saved ${file.name} straight to disk`
+              : `Received ${file.name}`,
+          );
         },
         onText: (text) => {
           setReceivedText(text);
@@ -226,6 +231,13 @@ export function useSlipway() {
     },
     [attachSession, note],
   );
+
+  // Files received in earlier visits are dead once their page closed.
+  useEffect(() => {
+    void sweepStaleFiles().then((removed) => {
+      if (removed > 0) note(`Cleared ${removed} leftover file(s) from storage`);
+    });
+  }, [note]);
 
   useEffect(() => {
     let cancelled = false;
@@ -403,12 +415,25 @@ export function useSlipway() {
   );
 
   const accept = useCallback(() => {
-    offer?.accept();
-    setOffer(null);
-    setTransfer((current) =>
-      current ? { ...current, status: "active" } : current,
+    if (!offer) return;
+    // The sink opens inside this call, so keep it in the click's own task.
+    void offer.accept().then(
+      () => {
+        setOffer(null);
+        setTransfer((current) =>
+          current ? { ...current, status: "active" } : current,
+        );
+      },
+      (error: Error) => {
+        setTransfer((current) =>
+          current
+            ? { ...current, status: "failed", error: error.message }
+            : current,
+        );
+        note(`Failed: ${error.message}`);
+      },
     );
-  }, [offer]);
+  }, [offer, note]);
 
   const decline = useCallback(() => {
     offer?.decline();

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { TransferState } from "@/hooks/useSlipway";
+import { bestSinkKind } from "@/lib/sink";
 import { formatBytes, type ReceivedFile } from "@/lib/transfer";
 import { CheckIcon, DownloadIcon } from "./Icons";
 import styles from "./TransferCard.module.css";
@@ -122,7 +123,7 @@ export function TransferCard({
             <button type="button" className={ui.btn} onClick={onCancel}>
               Done
             </button>
-            {received && <SaveLink file={received} />}
+            {received?.blob && <SaveLink file={received} blob={received.blob} />}
           </>
         ) : (
           <button
@@ -150,7 +151,9 @@ function Status({
   if (awaitingDecision) {
     return (
       <p className={styles.status}>
-        Accept to start. Nothing moves until you do.
+        {bestSinkKind() === "disk"
+          ? "Accept to choose where it saves. Nothing moves until you do."
+          : "Accept to start. Nothing moves until you do."}
       </p>
     );
   }
@@ -175,7 +178,10 @@ function Status({
         <p className={styles.status}>
           {received ? (
             <span className={styles.verified}>
-              <CheckIcon size={14} /> Every chunk verified
+              <CheckIcon size={14} />
+              {received.where === "disk"
+                ? " Verified, and written straight to disk"
+                : " Every chunk verified"}
             </span>
           ) : (
             "Sent — it never touched a server."
@@ -188,14 +194,14 @@ function Status({
 }
 
 /** Object URLs leak until revoked, so tie one to this component's lifetime. */
-function SaveLink({ file }: { file: ReceivedFile }) {
+function SaveLink({ file, blob }: { file: ReceivedFile; blob: Blob }) {
   const [url, setUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    const objectUrl = URL.createObjectURL(file.blob);
+    const objectUrl = URL.createObjectURL(blob);
     setUrl(objectUrl);
     return () => URL.revokeObjectURL(objectUrl);
-  }, [file]);
+  }, [blob]);
 
   if (!url) return null;
   return (

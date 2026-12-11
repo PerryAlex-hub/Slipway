@@ -115,6 +115,22 @@ writable.write({ type: "write", position: offset, data });
 
 Positional writes make out-of-order and parallel chunk arrival free.
 
+Where those bytes land depends on what the browser offers, best first:
+
+| Backend  | Needs                      | Behaviour                                        |
+| -------- | -------------------------- | ------------------------------------------------ |
+| `disk`   | File System Access API     | The user picks a real path at the accept step and bytes go straight there. Chromium today. |
+| `opfs`   | Origin-private file system | Real storage rather than RAM, handed over as a download when the transfer finishes. Safari 16.4+, Firefox 111+. |
+| `memory` | Nothing                    | Chunks held in an array. Only when neither of the above exists; size is capped by the tab. |
+
+The save picker has to be opened inside the click that accepted the transfer,
+or the browser blocks it as unprompted — so the accept step opens the sink
+before it sends `accept`, and the sender stays idle until it does.
+
+An `opfs` file outlives the transfer, because the download link is backed by
+it. That link dies with the page, so anything still in origin-private storage
+at startup is dead weight and is swept on load.
+
 ### Backpressure
 
 Data channels have a send buffer. Pushing faster than the network drains it
