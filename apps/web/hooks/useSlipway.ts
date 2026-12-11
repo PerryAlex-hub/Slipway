@@ -4,6 +4,7 @@ import type { PeerInfo } from "@slipway/protocol";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PeerLink, detectNetworkType, type ConnectionFacts } from "@/lib/peer";
 import { SignalingClient, detectDeviceType } from "@/lib/signaling";
+import { sweepPartials } from "@/lib/partials";
 import { sweepStaleFiles } from "@/lib/sink";
 import {
   TransferSession,
@@ -11,6 +12,7 @@ import {
   type Progress,
   type ReceivedFile,
   type ReceivedText,
+  type ResumeOffer,
 } from "@/lib/transfer";
 
 const SIGNALING_URL =
@@ -36,6 +38,8 @@ export interface TransferState {
   progress: Progress | null;
   status: "pairing" | "waiting" | "active" | "done" | "failed" | "declined";
   error?: string;
+  /** Set when this run is continuing an earlier, interrupted attempt. */
+  resumedFrom?: ResumeOffer;
 }
 
 export interface LogEntry {
@@ -91,8 +95,13 @@ export function useSlipway() {
             size: incoming.size,
             progress: null,
             status: "waiting",
+            ...(incoming.resume ? { resumedFrom: incoming.resume } : {}),
           });
-          note(`${incoming.name} offered`);
+          note(
+            incoming.resume
+              ? `${incoming.name} offered — ${incoming.resume.chunks}/${incoming.resume.totalChunks} chunks already here`
+              : `${incoming.name} offered`,
+          );
         },
         onProgress: (progress) =>
           setTransfer((current) =>
@@ -232,11 +241,14 @@ export function useSlipway() {
     [attachSession, note],
   );
 
-  // Files received in earlier visits are dead once their page closed.
+  // Files from earlier visits are dead once their page closed — unless an
+  // unfinished transfer still points at one, which is how resume survives.
   useEffect(() => {
-    void sweepStaleFiles().then((removed) => {
-      if (removed > 0) note(`Cleared ${removed} leftover file(s) from storage`);
-    });
+    void sweepPartials()
+      .then((keep) => sweepStaleFiles(keep))
+      .then((removed) => {
+        if (removed > 0) note(`Cleared ${removed} leftover file(s) from storage`);
+      });
   }, [note]);
 
   useEffect(() => {

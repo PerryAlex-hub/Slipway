@@ -57,6 +57,25 @@ export function chunkRange(
 }
 
 /**
+ * How many bytes the chunks in a bitmap account for.
+ *
+ * Not just `received * chunkSize`: the final chunk of a file is usually
+ * short, so a bitmap that includes it would overstate the total. This is what
+ * tells a resumed transfer how much it can skip.
+ */
+export function bytesHeldBy(
+  bitmap: ChunkBitmap,
+  chunkSize: number,
+  fileSize: number,
+): number {
+  let total = 0;
+  for (let index = 0; index < bitmap.size; index++) {
+    if (bitmap.has(index)) total += chunkRange(index, chunkSize, fileSize).length;
+  }
+  return total;
+}
+
+/**
  * Tracks which chunks have arrived.
  *
  * This is the whole of a transfer's resumable state. For a 100 GB file it is

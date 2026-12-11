@@ -15,6 +15,10 @@
  *            it is real storage rather than RAM, so size is bounded by the
  *            disk; the file is handed over as a download at the end.
  *   memory — the old behaviour. Only when neither of the above exists.
+ *
+ * A sink can also describe itself well enough to be reopened in a later
+ * visit, which is what makes resume across a closed tab possible. Only the
+ * two real-storage backends can: memory has nothing left to reopen.
  */
 
 export type SinkKind = "disk" | "opfs" | "memory";
@@ -25,34 +29,40 @@ export interface SinkResult {
   kind: SinkKind;
 }
 
+/** Enough to find the same partially written file again next time. */
+export type SinkDescriptor =
+  | { kind: "disk"; handle: FileSystemFileHandle }
+  | { kind: "opfs"; fileName: string }
+  | { kind: "memory" };
+
 export interface FileSink {
   readonly kind: SinkKind;
   write(position: number, data: ArrayBuffer): Promise<void>;
   close(): Promise<SinkResult>;
   /** Abandons the transfer and removes anything partially written. */
   abort(): Promise<void>;
+  /** Stops writing but keeps what is there, so it can be resumed. */
+  release(): Promise<void>;
+  describe(): SinkDescriptor;
 }
 
 /* -------------------------------------------------------------------------
- * The File System Access API is not in TypeScript's DOM library yet.
+ * Parts of the File System Access API are not in TypeScript's DOM library.
  * ---------------------------------------------------------------------- */
 
-interface WritableFileStream {
-  write(chunk: { type: "write"; position: number; data: ArrayBuffer }): Promise<void>;
-  close(): Promise<void>;
-  abort(): Promise<void>;
-}
+type PermissionMode = { mode?: "read" | "readwrite" };
 
-interface SaveFileHandle {
-  createWritable(options?: { keepExistingData?: boolean }): Promise<WritableFileStream>;
+/** The handle itself is typed; its permission methods are not. */
+interface WritableFileHandle extends FileSystemFileHandle {
+  queryPermission?(options?: PermissionMode): Promise<PermissionState>;
+  requestPermission?(options?: PermissionMode): Promise<PermissionState>;
 }
 
 interface SavePickerOptions {
   suggestedName?: string;
-  startIn?: string;
 }
 
-type SavePicker = (options?: SavePickerOptions) => Promise<SaveFileHandle>;
+type SavePicker = (options?: SavePickerOptions) => Promise<WritableFileHandle>;
 
 /** `entries()` is in the spec but not yet in TypeScript's DOM library. */
 interface IterableDirectoryHandle extends FileSystemDirectoryHandle {
@@ -76,6 +86,13 @@ export function bestSinkKind(): SinkKind {
   return "memory";
 }
 
+/** Whether an interrupted transfer could be picked up again on this device. */
+export function canResume(): boolean {
+  return bestSinkKind() !== "memory";
+}
+
+const OPFS_PREFIX = "slipway-";
+
 /**
  * Opens somewhere to put the incoming file.
  *
@@ -97,7 +114,7 @@ export async function openSink(name: string): Promise<FileSink> {
 
   if (opfsAvailable()) {
     try {
-      return await OpfsSink.open(name);
+      return await OpfsSink.open(`${OPFS_PREFIX}${Date.now()}-${name}`);
     } catch {
       // Quota, or a browser that reports the API but cannot use it.
     }
@@ -106,18 +123,52 @@ export async function openSink(name: string): Promise<FileSink> {
   return new MemorySink();
 }
 
-const OPFS_PREFIX = "slipway-";
+/**
+ * Reopens the file a previous visit was part-way through writing.
+ *
+ * Returns null when it cannot be had — the user revoked permission, the file
+ * was deleted, or it was only ever in memory. The caller then starts over
+ * rather than failing, since a slow transfer beats no transfer.
+ *
+ * Like openSink, this needs a user gesture: regaining write permission on a
+ * handle stored in a previous session prompts.
+ */
+export async function reopenSink(
+  descriptor: SinkDescriptor,
+): Promise<FileSink | null> {
+  try {
+    if (descriptor.kind === "disk") {
+      const handle = descriptor.handle as WritableFileHandle;
+      const granted = await ensureWritable(handle);
+      if (!granted) return null;
+      return await DiskSink.open(handle);
+    }
+    if (descriptor.kind === "opfs") {
+      return await OpfsSink.open(descriptor.fileName);
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+async function ensureWritable(handle: WritableFileHandle): Promise<boolean> {
+  const query = await handle.queryPermission?.({ mode: "readwrite" });
+  if (query === "granted") return true;
+  const request = await handle.requestPermission?.({ mode: "readwrite" });
+  return request === "granted";
+}
 
 /**
- * Removes OPFS files left over from previous visits.
+ * Removes OPFS files no longer referenced by a resumable transfer.
  *
  * A received file stays in origin-private storage because the download link
- * is backed by it — deleting it while the page is open would break Save. But
- * that link dies with the page, so anything still there at startup is dead
- * weight, and without this every file ever received would accumulate against
- * the origin's quota.
+ * is backed by it — deleting it on completion would break Save. But that link
+ * dies with the page, so anything still there at startup is dead weight
+ * unless a partial transfer still points at it. Without this, every file ever
+ * received would accumulate against the origin's quota.
  */
-export async function sweepStaleFiles(): Promise<number> {
+export async function sweepStaleFiles(keep: Set<string>): Promise<number> {
   if (!opfsAvailable()) return 0;
 
   try {
@@ -125,7 +176,7 @@ export async function sweepStaleFiles(): Promise<number> {
       (await navigator.storage.getDirectory()) as IterableDirectoryHandle;
     const stale: string[] = [];
     for await (const [name] of directory.entries()) {
-      if (name.startsWith(OPFS_PREFIX)) stale.push(name);
+      if (name.startsWith(OPFS_PREFIX) && !keep.has(name)) stale.push(name);
     }
     await Promise.all(
       stale.map((name) => directory.removeEntry(name).catch(() => {})),
@@ -141,13 +192,16 @@ export async function sweepStaleFiles(): Promise<number> {
 class DiskSink implements FileSink {
   readonly kind = "disk" as const;
 
-  private constructor(private readonly stream: WritableFileStream) {}
+  private constructor(
+    private readonly handle: WritableFileHandle,
+    private readonly stream: FileSystemWritableFileStream,
+  ) {}
 
-  static async open(handle: SaveFileHandle): Promise<DiskSink> {
-    // keepExistingData matters for resume: a later run reopens the same file
-    // and fills in the gaps rather than truncating what already arrived.
+  static async open(handle: WritableFileHandle): Promise<DiskSink> {
+    // keepExistingData is what makes resume work: reopening the same file
+    // fills in the gaps rather than truncating what already arrived.
     const stream = await handle.createWritable({ keepExistingData: true });
-    return new DiskSink(stream);
+    return new DiskSink(handle, stream);
   }
 
   async write(position: number, data: ArrayBuffer): Promise<void> {
@@ -166,6 +220,24 @@ class DiskSink implements FileSink {
       // Already closed.
     }
   }
+
+  /**
+   * Commits what has arrived so far.
+   *
+   * A writable stream's writes are not visible in the file until it closes,
+   * so keeping a partial transfer means closing the stream, not aborting it.
+   */
+  async release(): Promise<void> {
+    try {
+      await this.stream.close();
+    } catch {
+      // Already closed.
+    }
+  }
+
+  describe(): SinkDescriptor {
+    return { kind: "disk", handle: this.handle };
+  }
 }
 
 /* ---------------------------------------------------------------------- */
@@ -176,18 +248,16 @@ class OpfsSink implements FileSink {
   private constructor(
     private readonly directory: FileSystemDirectoryHandle,
     private readonly fileName: string,
-    private readonly handle: FileSystemFileHandle,
-    private readonly stream: WritableFileStream,
+    private readonly handle: WritableFileHandle,
+    private readonly stream: FileSystemWritableFileStream,
   ) {}
 
-  static async open(name: string): Promise<OpfsSink> {
+  static async open(fileName: string): Promise<OpfsSink> {
     const directory = await navigator.storage.getDirectory();
-    // Namespaced so two transfers of the same filename cannot collide.
-    const fileName = `${OPFS_PREFIX}${Date.now()}-${name}`;
-    const handle = await directory.getFileHandle(fileName, { create: true });
-    const stream = (await (
-      handle as unknown as SaveFileHandle
-    ).createWritable()) as WritableFileStream;
+    const handle = (await directory.getFileHandle(fileName, {
+      create: true,
+    })) as WritableFileHandle;
+    const stream = await handle.createWritable({ keepExistingData: true });
     return new OpfsSink(directory, fileName, handle, stream);
   }
 
@@ -208,6 +278,18 @@ class OpfsSink implements FileSink {
       // Already closed.
     }
     await this.directory.removeEntry(this.fileName).catch(() => {});
+  }
+
+  async release(): Promise<void> {
+    try {
+      await this.stream.close();
+    } catch {
+      // Already closed.
+    }
+  }
+
+  describe(): SinkDescriptor {
+    return { kind: "opfs", fileName: this.fileName };
   }
 }
 
@@ -232,5 +314,14 @@ class MemorySink implements FileSink {
   abort(): Promise<void> {
     this.parts = [];
     return Promise.resolve();
+  }
+
+  release(): Promise<void> {
+    this.parts = [];
+    return Promise.resolve();
+  }
+
+  describe(): SinkDescriptor {
+    return { kind: "memory" };
   }
 }

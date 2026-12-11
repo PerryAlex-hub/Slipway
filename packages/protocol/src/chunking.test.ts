@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ChunkBitmap, chunkCountFor, chunkRange, chunkSizeFor } from "./chunking.js";
+import {
+  ChunkBitmap,
+  bytesHeldBy,
+  chunkCountFor,
+  chunkRange,
+  chunkSizeFor,
+} from "./chunking.js";
 import { MAX_CHUNK_SIZE, MIB, MIN_CHUNK_SIZE } from "./constants.js";
 
 describe("chunkSizeFor", () => {
@@ -119,5 +125,25 @@ describe("ChunkBitmap", () => {
     const bitmap = new ChunkBitmap(4);
     expect(() => bitmap.add(4)).toThrow(RangeError);
     expect(() => bitmap.has(-1)).toThrow(RangeError);
+  });
+
+  it("counts held bytes without overstating a short final chunk", () => {
+    // 10 chunks, the last one a quarter full.
+    const chunkSize = 1024;
+    const fileSize = chunkSize * 9 + 256;
+    const bitmap = new ChunkBitmap(chunkCountFor(fileSize, chunkSize));
+
+    expect(bytesHeldBy(bitmap, chunkSize, fileSize)).toBe(0);
+
+    bitmap.add(0);
+    bitmap.add(1);
+    expect(bytesHeldBy(bitmap, chunkSize, fileSize)).toBe(2048);
+
+    // The final chunk contributes 256, not a whole 1024.
+    bitmap.add(9);
+    expect(bytesHeldBy(bitmap, chunkSize, fileSize)).toBe(2304);
+
+    for (const index of [...bitmap.missing()]) bitmap.add(index);
+    expect(bytesHeldBy(bitmap, chunkSize, fileSize)).toBe(fileSize);
   });
 });

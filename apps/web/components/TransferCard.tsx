@@ -65,7 +65,11 @@ export function TransferCard({
             <>
               <span className={styles.percent}>{Math.round(percent)}%</span>
               <span className={styles.dialLabel}>
-                {transfer.direction === "sending" ? "sending" : "receiving"}
+                {transfer.direction === "sending"
+                  ? "sending"
+                  : transfer.resumedFrom
+                    ? "resuming"
+                    : "receiving"}
               </span>
             </>
           )}
@@ -76,6 +80,13 @@ export function TransferCard({
         <span className={styles.fileName}>{transfer.name}</span>
         <span className={styles.fileSize}>{formatBytes(transfer.size)}</span>
       </div>
+
+      {transfer.resumedFrom && transfer.status !== "done" && (
+        <p className={styles.carried}>
+          {formatBytes(transfer.resumedFrom.bytes)} of this is already here —
+          only the rest will transfer.
+        </p>
+      )}
 
       {progress && !awaitingDecision && (
         <div className={styles.stats}>
@@ -115,7 +126,7 @@ export function TransferCard({
               className={`${ui.btn} ${ui.btnPrimary}`}
               onClick={onAccept}
             >
-              Accept
+              {transfer.resumedFrom ? "Resume" : "Accept"}
             </button>
           </>
         ) : done ? (
@@ -151,9 +162,11 @@ function Status({
   if (awaitingDecision) {
     return (
       <p className={styles.status}>
-        {bestSinkKind() === "disk"
-          ? "Accept to choose where it saves. Nothing moves until you do."
-          : "Accept to start. Nothing moves until you do."}
+        {transfer.resumedFrom
+          ? "Picking up where it stopped. Nothing moves until you say so."
+          : bestSinkKind() === "disk"
+            ? "Accept to choose where it saves. Nothing moves until you do."
+            : "Accept to start. Nothing moves until you do."}
       </p>
     );
   }

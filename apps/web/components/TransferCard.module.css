@@ -138,3 +138,15 @@
   gap: 0.35rem;
   color: var(--ink-2);
 }
+
+.carried {
+  margin: -0.4rem 0 1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-align: center;
+}
