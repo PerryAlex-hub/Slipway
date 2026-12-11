@@ -34,6 +34,11 @@ export interface ReceivedFile {
   blob: Blob;
 }
 
+export interface ReceivedText {
+  body: string;
+  at: number;
+}
+
 export interface IncomingOffer {
   name: string;
   size: number;
@@ -47,12 +52,14 @@ type Control =
   | { t: "decline" }
   | { t: "chunk"; index: number; length: number; digest: string }
   | { t: "end" }
+  | { t: "text"; body: string }
   | { t: "cancel"; reason: string };
 
 export interface TransferHandlers {
   onIncomingOffer?: (offer: IncomingOffer) => void;
   onProgress?: (progress: Progress) => void;
   onReceived?: (file: ReceivedFile) => void;
+  onText?: (text: ReceivedText) => void;
   onSent?: () => void;
   onDeclined?: () => void;
   onError?: (error: Error) => void;
@@ -145,6 +152,27 @@ export class TransferSession {
     this.handlers.onSent?.();
   }
 
+  /**
+   * Sends a text message.
+   *
+   * No accept step and no chunking: it is one control frame, so it lands the
+   * moment the channel is open. A link pasted from a phone should not need
+   * the same ceremony as a 2 GB file.
+   */
+  sendText(body: string): void {
+    this.post({ t: "text", body });
+    this.handlers.onSent?.();
+  }
+
+  /**
+   * Feeds in messages the link held while this session was being built.
+   *
+   * Safe to call only immediately after construction, and only once.
+   */
+  replay(events: MessageEvent[]): void {
+    for (const event of events) this.onMessage(event);
+  }
+
   cancel(reason = "Cancelled"): void {
     this.cancelled = true;
     this.accepted?.(false);
@@ -195,6 +223,9 @@ export class TransferSession {
         return;
       case "end":
         void this.finish();
+        return;
+      case "text":
+        this.handlers.onText?.({ body: control.body, at: Date.now() });
         return;
       case "cancel":
         this.fail(new Error(`The other device cancelled: ${control.reason}`));

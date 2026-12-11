@@ -2,32 +2,31 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
+  background: var(--bg);
 }
 
-/* Slow-moving colour behind everything, so the canvas is never flat black. */
-.aurora {
+/* A single neutral lift behind the radar origin, so the canvas is not flat. */
+.glow {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(60vmax 50vmax at 50% 112%, rgb(108 140 255 / 0.2), transparent 62%),
-    radial-gradient(44vmax 40vmax at 12% 8%, rgb(157 108 255 / 0.13), transparent 60%),
-    radial-gradient(40vmax 36vmax at 92% 18%, rgb(79 209 255 / 0.1), transparent 60%),
-    linear-gradient(180deg, var(--bg-1), var(--bg-0) 60%);
+  background: radial-gradient(
+    58vmax 48vmax at 50% 108%,
+    rgb(255 255 255 / 0.05),
+    transparent 68%
+  );
 }
 
 .grain {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.5;
+  opacity: 0.4;
   background-image: radial-gradient(
-    rgb(255 255 255 / 0.035) 1px,
+    rgb(255 255 255 / 0.03) 1px,
     transparent 1px
   );
   background-size: 3px 3px;
-  mask-image: radial-gradient(70vmax 60vmax at 50% 100%, #000, transparent 75%);
-  -webkit-mask-image: radial-gradient(70vmax 60vmax at 50% 100%, #000, transparent 75%);
 }
 
 /* --------------------------------------------------------------------- */
@@ -44,94 +43,56 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.1rem 1.25rem;
+  padding: 1.15rem 1.35rem;
   animation: fade 0.7s var(--ease-out);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-}
-
-.brandMark {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  background: var(--accent-grad);
-  box-shadow: 0 6px 18px -8px var(--accent-glow);
+  gap: 0.55rem;
+  color: var(--ink);
 }
 
 .wordmark {
   margin: 0;
   font-size: 0.9375rem;
-  font-weight: 620;
-  letter-spacing: -0.02em;
+  font-weight: 550;
+  letter-spacing: -0.025em;
 }
 
 .topRight {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.85rem;
 }
 
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.3rem 0.7rem 0.3rem 0.55rem;
-  border-radius: 999px;
-  background: var(--glass);
-  border: 1px solid var(--hairline);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  font-size: 0.75rem;
-  color: var(--ink-dim);
+/* Just the name. No badge, no indicator. */
+.who {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
   white-space: nowrap;
 }
 
-.dot {
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 50%;
-  background: var(--ink-faint);
-  flex: none;
-}
-
-.dotReady {
-  background: var(--ok);
-  box-shadow: 0 0 0 3px rgb(73 224 139 / 0.15);
-}
-
-.dotOffline {
-  background: var(--bad);
-  box-shadow: 0 0 0 3px rgb(255 107 122 / 0.15);
-}
-
 .iconBtn {
-  width: 2.1rem;
-  height: 2.1rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: var(--ink-dim);
-  background: var(--glass);
-  border: 1px solid var(--hairline);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  color: var(--ink-3);
+  background: transparent;
+  border: 1px solid var(--line);
   transition:
-    color 0.2s var(--ease-out),
-    background 0.2s var(--ease-out),
-    transform 0.2s var(--ease-spring);
+    color 0.18s var(--ease-out),
+    border-color 0.18s var(--ease-out),
+    background 0.18s var(--ease-out);
 }
 
 .iconBtn:hover {
   color: var(--ink);
-  background: var(--glass-strong);
-  transform: translateY(-1px);
+  border-color: var(--line-3);
+  background: rgb(255 255 255 / 0.05);
 }
 
 /* --------------------------------------------------------------------- */
@@ -146,27 +107,21 @@
   z-index: 20;
   display: grid;
   justify-items: center;
-  gap: 0.75rem;
-  width: min(26rem, calc(100vw - 2rem));
-  animation: rise 0.6s var(--ease-spring) 0.15s backwards;
+  gap: 0.7rem;
+  width: min(28rem, calc(100vw - 2rem));
+  animation: rise 0.55s var(--ease-out) 0.12s backwards;
 }
 
 .dockHint {
   font-size: 0.75rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
   text-align: center;
+  margin: 0;
 }
 
 .dockActions {
   display: flex;
   gap: 0.5rem;
-  padding: 0.4rem;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.035);
-  border: 1px solid var(--hairline);
-  backdrop-filter: blur(18px) saturate(1.3);
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  box-shadow: 0 20px 50px -24px rgb(0 0 0 / 0.95);
 }
 
 .dockActions > * {
@@ -183,39 +138,39 @@
   z-index: 30;
   display: grid;
   place-items: center;
-  background: rgb(7 8 12 / 0.75);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  animation: fade 0.2s var(--ease-out);
+  background: rgb(6 6 7 / 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fade 0.18s var(--ease-out);
   pointer-events: none;
 }
 
 .dropInner {
   display: grid;
   justify-items: center;
-  gap: 0.75rem;
+  gap: 0.7rem;
   padding: 2.5rem 3rem;
   border-radius: var(--r-xl);
-  border: 1.5px dashed rgb(108 140 255 / 0.5);
-  background: rgb(108 140 255 / 0.07);
+  border: 1px dashed var(--line-3);
   text-align: center;
+  color: var(--ink);
 }
 
 .dropTitle {
   font-size: 1.0625rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 540;
+  letter-spacing: -0.022em;
 }
 
 /* --------------------------------------------------------------------- */
-/* Offline                                                                */
+/* Sheet contents                                                         */
 /* --------------------------------------------------------------------- */
 
 .offlineNote {
   margin: 0;
   font-size: 0.8125rem;
   line-height: 1.65;
-  color: var(--ink-dim);
+  color: var(--ink-2);
 }
 
 .offlineNote code {
@@ -223,15 +178,23 @@
   margin-top: 0.5rem;
   padding: 0.35rem 0.6rem;
   border-radius: var(--r-sm);
-  background: rgb(0 0 0 / 0.35);
-  border: 1px solid var(--hairline);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
   font-size: 0.75rem;
   word-break: break-all;
 }
 
 .error {
   font-size: 0.8125rem;
-  color: var(--bad);
+  color: var(--alert);
   text-align: center;
   margin: 0.75rem 0 0;
+}
+
+.centred {
+  text-align: center;
+}
+
+.fullWidth {
+  width: 100%;
 }

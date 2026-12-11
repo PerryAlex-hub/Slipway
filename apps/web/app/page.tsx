@@ -3,10 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { CodeInput } from "@/components/CodeInput";
 import { Diagnostics } from "@/components/Diagnostics";
-import { KeyIcon, Mark, PlusIcon, PulseIcon } from "@/components/Icons";
+import {
+  KeyIcon,
+  Mark,
+  PlusIcon,
+  PulseIcon,
+  TextIcon,
+} from "@/components/Icons";
 import { InviteCard } from "@/components/InviteCard";
 import { Radar } from "@/components/Radar";
 import { Sheet } from "@/components/Sheet";
+import { TextComposer, TextMessage } from "@/components/TextCard";
 import { TransferCard } from "@/components/TransferCard";
 import ui from "@/components/ui.module.css";
 import { useSlipway } from "@/hooks/useSlipway";
@@ -15,9 +22,11 @@ import styles from "./page.module.css";
 const SIGNALING_URL =
   process.env["NEXT_PUBLIC_SIGNALING_URL"] ?? "ws://localhost:8080/ws";
 
+type SheetName = "join" | "compose" | "diagnostics";
+
 export default function Home() {
   const slipway = useSlipway();
-  const [sheet, setSheet] = useState<"join" | "diagnostics" | null>(null);
+  const [sheet, setSheet] = useState<SheetName | null>(null);
   const [code, setCode] = useState("");
   const [joinError, setJoinError] = useState<string | null>(null);
   const [dropping, setDropping] = useState(false);
@@ -53,16 +62,10 @@ export default function Home() {
     }
   };
 
-  // Dropping a file anywhere on the page opens an invite for it.
-  const onDrop = (file: File | undefined) => {
-    setDropping(false);
-    dragDepth.current = 0;
-    if (file) void slipway.createInvite(file);
-  };
-
-  const showInvite =
-    slipway.invite !== null && slipway.transfer?.status === "pairing";
-  const showTransfer = slipway.transfer !== null && !showInvite;
+  const transfer = slipway.transfer;
+  const showInvite = slipway.invite !== null && transfer?.status === "pairing";
+  const showTransfer = transfer !== null && !showInvite;
+  const isText = transfer?.kind === "text";
 
   return (
     <main
@@ -79,10 +82,13 @@ export default function Home() {
       }}
       onDrop={(event) => {
         event.preventDefault();
-        onDrop(event.dataTransfer.files[0]);
+        setDropping(false);
+        dragDepth.current = 0;
+        const file = event.dataTransfer.files[0];
+        if (file) void slipway.createInvite(file);
       }}
     >
-      <div className={styles.aurora} />
+      <div className={styles.glow} />
       <div className={styles.grain} />
 
       {slipway.phase !== "offline" && (
@@ -91,28 +97,13 @@ export default function Home() {
 
       <header className={styles.top}>
         <div className={styles.brand}>
-          <span className={styles.brandMark}>
-            <Mark size={18} />
-          </span>
+          <Mark size={19} />
           <h1 className={styles.wordmark}>Slipway</h1>
         </div>
 
         <div className={styles.topRight}>
-          <span className={styles.status}>
-            <span
-              className={`${styles.dot} ${
-                slipway.phase === "ready"
-                  ? styles.dotReady
-                  : slipway.phase === "offline"
-                    ? styles.dotOffline
-                    : ""
-              }`}
-            />
-            {slipway.phase === "ready"
-              ? (slipway.self?.name ?? "ready")
-              : slipway.phase === "connecting"
-                ? "connecting"
-                : "offline"}
+          <span className={styles.who}>
+            {slipway.phase === "ready" ? slipway.self?.name : "Connecting…"}
           </span>
           <button
             type="button"
@@ -144,16 +135,25 @@ export default function Home() {
           <button
             type="button"
             className={ui.btn}
-            onClick={() => {
-              setJoinError(null);
-              setSheet("join");
-            }}
+            onClick={() => setSheet("compose")}
             disabled={slipway.phase !== "ready"}
           >
-            <KeyIcon size={17} />
-            Enter code
+            <TextIcon size={17} />
+            Send text
           </button>
         </div>
+        <button
+          type="button"
+          className={`${ui.btn} ${ui.btnGhost}`}
+          onClick={() => {
+            setJoinError(null);
+            setSheet("join");
+          }}
+          disabled={slipway.phase !== "ready"}
+        >
+          <KeyIcon size={15} />
+          Have a code?
+        </button>
       </div>
 
       <input
@@ -170,7 +170,7 @@ export default function Home() {
       {dropping && (
         <div className={styles.dropVeil}>
           <div className={styles.dropInner}>
-            <Mark size={32} />
+            <Mark size={30} />
             <span className={styles.dropTitle}>Drop to send</span>
             <span className={ui.faint}>
               You will get a code to share with the other device
@@ -191,25 +191,43 @@ export default function Home() {
       )}
 
       {showInvite && slipway.invite && (
-        <Sheet eyebrow="Ready to send" title={slipway.transfer?.name ?? "Share this code"} onClose={slipway.cancel}>
+        <Sheet
+          eyebrow={isText ? "Message ready" : "Ready to send"}
+          title={isText ? "Share this code" : (transfer?.name ?? "Share this code")}
+          onClose={slipway.cancel}
+        >
           <InviteCard invite={slipway.invite} />
         </Sheet>
       )}
 
-      {showTransfer && slipway.transfer && (
+      {showTransfer && transfer && isText && (
         <Sheet
-          eyebrow={slipway.transfer.direction === "sending" ? "Outgoing" : "Incoming"}
+          eyebrow={transfer.direction === "sending" ? "Sent" : "Message"}
+          title={transfer.direction === "sending" ? "Message sent" : "A message arrived"}
+          onClose={slipway.cancel}
+        >
+          <TextMessage
+            body={transfer.name}
+            sent={transfer.direction === "sending"}
+            onClose={slipway.cancel}
+          />
+        </Sheet>
+      )}
+
+      {showTransfer && transfer && !isText && (
+        <Sheet
+          eyebrow={transfer.direction === "sending" ? "Outgoing" : "Incoming"}
           title={
-            slipway.transfer.status === "done"
-              ? slipway.transfer.direction === "sending"
+            transfer.status === "done"
+              ? transfer.direction === "sending"
                 ? "Sent"
                 : "Received"
               : "Transfer"
           }
-          onClose={slipway.transfer.status === "done" ? slipway.cancel : undefined}
+          onClose={transfer.status === "done" ? slipway.cancel : undefined}
         >
           <TransferCard
-            transfer={slipway.transfer}
+            transfer={transfer}
             received={slipway.received}
             awaitingDecision={slipway.offer !== null}
             onAccept={slipway.accept}
@@ -219,20 +237,31 @@ export default function Home() {
         </Sheet>
       )}
 
+      {sheet === "compose" && (
+        <Sheet eyebrow="Send" title="Write a message" onClose={() => setSheet(null)}>
+          <TextComposer
+            peers={slipway.peers}
+            onSendToPeer={(peer, body) => {
+              setSheet(null);
+              slipway.sendTextTo(peer, body);
+            }}
+            onCreateInvite={(body) => {
+              setSheet(null);
+              void slipway.createTextInvite(body);
+            }}
+          />
+        </Sheet>
+      )}
+
       {sheet === "join" && (
-        <Sheet
-          eyebrow="Receive"
-          title="Enter the code"
-          onClose={() => setSheet(null)}
-        >
-          <p className={ui.faint} style={{ textAlign: "center" }}>
+        <Sheet eyebrow="Receive" title="Enter the code" onClose={() => setSheet(null)}>
+          <p className={`${ui.faint} ${styles.centred}`}>
             Six digits from the sending device
           </p>
           <CodeInput value={code} onChange={setCode} onComplete={(c) => void submit(c)} />
           <button
             type="button"
-            className={`${ui.btn} ${ui.btnPrimary}`}
-            style={{ width: "100%" }}
+            className={`${ui.btn} ${ui.btnPrimary} ${styles.fullWidth}`}
             onClick={() => void submit(code)}
             disabled={code.length !== 6}
           >

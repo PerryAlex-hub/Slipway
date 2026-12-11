@@ -121,6 +121,7 @@ server and point `VITE_SIGNALING_URL` at it (see `.env.example`).
 
 - [x] Pairing, data channel, chunked transfer with backpressure, per-chunk verification, connection reporting
 - [x] Interface — radar of nearby devices, drag-to-send, code/QR/link pairing, accept step, live progress
+- [x] Text messages — send a link or a note that shows up as text, with no file to download
 - [ ] Confirmed working between two real devices on different networks
 
 **Then**
@@ -128,7 +129,6 @@ server and point `VITE_SIGNALING_URL` at it (see `.env.example`).
 - [ ] Streaming writes to disk, so size is limited by the disk and not by RAM
 - [ ] Resume across tab close
 - [ ] Fingerprint verification phrase
-- [ ] The radar UI
 - [ ] Folder transfers
 
 **Later**

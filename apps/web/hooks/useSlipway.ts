@@ -9,12 +9,16 @@ import {
   type IncomingOffer,
   type Progress,
   type ReceivedFile,
+  type ReceivedText,
 } from "@/lib/transfer";
 
 const SIGNALING_URL =
   process.env["NEXT_PUBLIC_SIGNALING_URL"] ?? "ws://localhost:8080/ws";
 
 export type Phase = "connecting" | "ready" | "offline";
+
+/** What a pairing is for: a file to transfer, or a message to hand over. */
+type Payload = { kind: "file"; file: File } | { kind: "text"; body: string };
 
 export interface Invite {
   code: string;
@@ -23,6 +27,8 @@ export interface Invite {
 }
 
 export interface TransferState {
+  /** Files get an accept step and a progress ring; text gets neither. */
+  kind: "file" | "text";
   direction: "sending" | "receiving";
   name: string;
   size: number;
@@ -51,6 +57,7 @@ export function useSlipway() {
   const [transfer, setTransfer] = useState<TransferState | null>(null);
   const [offer, setOffer] = useState<IncomingOffer | null>(null);
   const [received, setReceived] = useState<ReceivedFile | null>(null);
+  const [receivedText, setReceivedText] = useState<ReceivedText | null>(null);
   const [facts, setFacts] = useState<ConnectionFacts | null>(null);
   const [connectionState, setConnectionState] = useState<string>("—");
   const [log, setLog] = useState<LogEntry[]>([]);
@@ -59,7 +66,9 @@ export function useSlipway() {
   const linkRef = useRef<PeerLink | null>(null);
   const sessionRef = useRef<TransferSession | null>(null);
   const selfIdRef = useRef<string>("");
-  const queuedFileRef = useRef<File | null>(null);
+
+  /** What to hand over the moment a direct channel opens. */
+  const queuedRef = useRef<Payload | null>(null);
 
   const note = useCallback((text: string) => {
     setLog((entries) => [{ at: Date.now(), text }, ...entries].slice(0, 60));
@@ -75,6 +84,7 @@ export function useSlipway() {
         onIncomingOffer: (incoming) => {
           setOffer(incoming);
           setTransfer({
+            kind: "file",
             direction: "receiving",
             name: incoming.name,
             size: incoming.size,
@@ -93,6 +103,18 @@ export function useSlipway() {
             current ? { ...current, status: "done" } : current,
           );
           note(`Received ${file.name}`);
+        },
+        onText: (text) => {
+          setReceivedText(text);
+          setTransfer({
+            kind: "text",
+            direction: "receiving",
+            name: text.body,
+            size: new Blob([text.body]).size,
+            progress: null,
+            status: "done",
+          });
+          note("Received a message");
         },
         onSent: () => {
           setTransfer((current) =>
@@ -143,6 +165,7 @@ export function useSlipway() {
       try {
         const channel = await opening;
         const session = attachSession(channel);
+        session.replay(link.takeBacklog());
         note("Direct connection open");
 
         const connectionFacts = await link.facts();
@@ -153,18 +176,31 @@ export function useSlipway() {
           ...connectionFacts,
         });
 
-        const queued = queuedFileRef.current;
-        if (queued) {
-          queuedFileRef.current = null;
+        const queued = queuedRef.current;
+        queuedRef.current = null;
+
+        if (queued?.kind === "file") {
           setTransfer({
+            kind: "file",
             direction: "sending",
-            name: queued.name,
-            size: queued.size,
+            name: queued.file.name,
+            size: queued.file.size,
             progress: null,
             status: "waiting",
           });
-          note(`Offering ${queued.name}`);
-          await session.send(queued);
+          note(`Offering ${queued.file.name}`);
+          await session.send(queued.file);
+        } else if (queued?.kind === "text") {
+          session.sendText(queued.body);
+          setTransfer({
+            kind: "text",
+            direction: "sending",
+            name: queued.body,
+            size: new Blob([queued.body]).size,
+            progress: null,
+            status: "done",
+          });
+          note("Message sent");
         }
       } catch (error) {
         const message = (error as Error).message;
@@ -173,9 +209,10 @@ export function useSlipway() {
           current
             ? { ...current, status: "failed", error: message }
             : {
+                kind: "file",
                 direction: "sending",
-                name: queuedFileRef.current?.name ?? "—",
-                size: queuedFileRef.current?.size ?? 0,
+                name: "—",
+                size: 0,
                 progress: null,
                 status: "failed",
                 error: message,
@@ -222,7 +259,7 @@ export function useSlipway() {
           : [...current, message.peer],
       );
       // Whoever issued the invite starts negotiating once someone turns up.
-      if (queuedFileRef.current && !linkRef.current) {
+      if (queuedRef.current && !linkRef.current) {
         void connectTo(message.peer, true);
       }
     });
@@ -257,8 +294,9 @@ export function useSlipway() {
   /** Sends a file to a peer already visible on the local network. */
   const sendTo = useCallback(
     (peer: PeerInfo, file: File) => {
-      queuedFileRef.current = file;
+      queuedRef.current = { kind: "file", file };
       setTransfer({
+        kind: "file",
         direction: "sending",
         name: file.name,
         size: file.size,
@@ -270,19 +308,48 @@ export function useSlipway() {
     [connectTo],
   );
 
-  /** Opens a room reachable by code or link, and queues the file for it. */
-  const createInvite = useCallback(
-    async (file: File) => {
-      const signaling = signalingRef.current;
-      if (!signaling) return;
-      queuedFileRef.current = file;
+  /** Same, for a text message. */
+  const sendTextTo = useCallback(
+    (peer: PeerInfo, body: string) => {
+      queuedRef.current = { kind: "text", body };
       setTransfer({
+        kind: "text",
         direction: "sending",
-        name: file.name,
-        size: file.size,
+        name: body,
+        size: new Blob([body]).size,
         progress: null,
         status: "pairing",
       });
+      void connectTo(peer, true);
+    },
+    [connectTo],
+  );
+
+  /** Opens a room reachable by code or link, and queues the payload for it. */
+  const openInvite = useCallback(
+    async (payload: Payload) => {
+      const signaling = signalingRef.current;
+      if (!signaling) return;
+      queuedRef.current = payload;
+      setTransfer(
+        payload.kind === "file"
+          ? {
+              kind: "file",
+              direction: "sending",
+              name: payload.file.name,
+              size: payload.file.size,
+              progress: null,
+              status: "pairing",
+            }
+          : {
+              kind: "text",
+              direction: "sending",
+              name: payload.body,
+              size: new Blob([payload.body]).size,
+              progress: null,
+              status: "pairing",
+            },
+      );
 
       const reply = await signaling.request({ type: "create-invite" });
       if (reply.type !== "invite") return;
@@ -294,6 +361,16 @@ export function useSlipway() {
       note(`Invite ready — code ${reply.code}`);
     },
     [note],
+  );
+
+  const createInvite = useCallback(
+    (file: File) => openInvite({ kind: "file", file }),
+    [openInvite],
+  );
+
+  const createTextInvite = useCallback(
+    (body: string) => openInvite({ kind: "text", body }),
+    [openInvite],
   );
 
   const join = useCallback(
@@ -344,10 +421,11 @@ export function useSlipway() {
     linkRef.current?.close();
     linkRef.current = null;
     sessionRef.current = null;
-    queuedFileRef.current = null;
+    queuedRef.current = null;
     setTransfer(null);
     setInvite(null);
     setReceived(null);
+    setReceivedText(null);
     setConnectionState("—");
   }, []);
 
@@ -359,12 +437,15 @@ export function useSlipway() {
     transfer,
     offer,
     received,
+    receivedText,
     facts,
     connectionState,
     networkType: typeof navigator === "undefined" ? "unknown" : detectNetworkType(),
     log,
     sendTo,
+    sendTextTo,
     createInvite,
+    createTextInvite,
     join,
     accept,
     decline,

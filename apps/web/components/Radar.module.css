@@ -14,13 +14,13 @@
 }
 
 /*
- * Sits high enough above the bottom dock that the self node's label never
+ * High enough above the bottom dock that the self node's label never
  * collides with it, on short viewports as well as tall ones.
  */
 .origin {
   position: absolute;
   left: 50%;
-  bottom: max(15.5rem, 30vh);
+  bottom: max(17rem, 33vh);
   width: 0;
   height: 0;
 }
@@ -38,8 +38,8 @@
   margin-left: -84vmax;
   margin-top: -84vmax;
   border-radius: 50%;
-  border: 1.5px solid var(--hairline);
-  animation: ripple 7s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  border: 1px solid rgb(255 255 255 / 0.11);
+  animation: ripple 7.5s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
   opacity: 0;
 }
 
@@ -47,31 +47,26 @@
   animation-delay: 0s;
 }
 .ripple:nth-child(2) {
-  animation-delay: 1.75s;
+  animation-delay: 1.875s;
 }
 .ripple:nth-child(3) {
-  animation-delay: 3.5s;
+  animation-delay: 3.75s;
 }
 .ripple:nth-child(4) {
-  animation-delay: 5.25s;
+  animation-delay: 5.625s;
 }
 
 @keyframes ripple {
   0% {
-    transform: scale(0.06);
+    transform: scale(0.05);
     opacity: 0;
-    border-color: rgb(108 140 255 / 0.75);
   }
-  10% {
+  9% {
     opacity: 1;
-  }
-  45% {
-    border-color: rgb(108 140 255 / 0.22);
   }
   100% {
     transform: scale(1);
     opacity: 0;
-    border-color: rgb(255 255 255 / 0.05);
   }
 }
 
@@ -81,7 +76,7 @@
   left: 0;
   top: 0;
   border-radius: 50%;
-  border: 1px solid rgb(255 255 255 / 0.035);
+  border: 1px solid rgb(255 255 255 / 0.03);
   transform: translate(-50%, -50%);
 }
 
@@ -96,49 +91,48 @@
   transform: translate(-50%, -50%);
   display: grid;
   justify-items: center;
-  gap: 0.75rem;
+  gap: 0.8rem;
   pointer-events: auto;
 }
 
 .selfNode {
-  width: 5rem;
-  height: 5rem;
+  width: 4.5rem;
+  height: 4.5rem;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: #fff;
-  background:
-    radial-gradient(120% 120% at 30% 20%, rgb(255 255 255 / 0.22), transparent 60%),
-    var(--accent-grad);
-  animation: breathe 4.5s ease-in-out infinite;
+  color: #0a0a0b;
+  background: var(--ink);
   position: relative;
 }
 
 .selfNode::after {
   content: "";
   position: absolute;
-  inset: -0.55rem;
+  inset: -0.6rem;
   border-radius: 50%;
-  border: 1px solid rgb(108 140 255 / 0.22);
+  border: 1px solid rgb(255 255 255 / 0.12);
 }
 
 .selfMeta {
   text-align: center;
   display: grid;
-  gap: 0.15rem;
+  gap: 0.2rem;
 }
 
 .selfName {
   font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 550;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
 }
 
 .selfLabel {
   font-size: 0.6875rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.11em;
+  white-space: nowrap;
 }
 
 /* --------------------------------------------------------------------- */
@@ -152,76 +146,63 @@
   transform: translate(-50%, -50%);
   display: grid;
   justify-items: center;
-  gap: 0.55rem;
+  gap: 0.6rem;
   width: 7rem;
   padding: 0.5rem 0.25rem;
   border-radius: var(--r-lg);
   pointer-events: auto;
   animation:
-    rise 0.55s var(--ease-spring) backwards,
-    drift 6s ease-in-out infinite;
-  transition: filter 0.25s var(--ease-out);
+    rise 0.5s var(--ease-out) backwards,
+    drift 6.5s ease-in-out infinite;
 }
 
 .peerNode {
-  width: 4.25rem;
-  height: 4.25rem;
+  width: 4rem;
+  height: 4rem;
   border-radius: 50%;
   display: grid;
   place-items: center;
   color: var(--ink);
-  background: var(--glass-strong);
-  border: 1px solid var(--hairline-bright);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.8);
+  background: var(--surface);
+  border: 1px solid var(--line-2);
   transition:
-    transform 0.3s var(--ease-spring),
-    border-color 0.25s var(--ease-out),
-    box-shadow 0.3s var(--ease-out),
-    background 0.25s var(--ease-out);
+    transform 0.28s var(--ease-spring),
+    border-color 0.2s var(--ease-out),
+    background 0.2s var(--ease-out),
+    color 0.2s var(--ease-out);
 }
 
 .peer:hover .peerNode,
 .peer:focus-visible .peerNode {
-  transform: scale(1.09);
-  border-color: rgb(108 140 255 / 0.65);
-  background: rgb(108 140 255 / 0.14);
-  box-shadow:
-    0 14px 40px -14px rgb(0 0 0 / 0.9),
-    0 0 36px -8px var(--accent-glow);
+  transform: scale(1.07);
+  border-color: var(--line-3);
+  background: var(--surface-2);
 }
 
 .peerName {
   font-size: 0.8125rem;
-  font-weight: 550;
+  font-weight: 520;
   text-align: center;
   line-height: 1.25;
 }
 
 .peerKind {
   font-size: 0.6875rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
   text-transform: capitalize;
-  margin-top: -0.4rem;
+  margin-top: -0.45rem;
 }
 
-/* Dragging a file over a peer. */
+/* Dragging a file over a peer: it inverts. */
 .over {
   animation-play-state: paused;
 }
 
 .over .peerNode {
-  transform: scale(1.16);
-  border-color: var(--accent);
-  background: rgb(108 140 255 / 0.22);
-  box-shadow:
-    0 0 0 6px rgb(108 140 255 / 0.12),
-    0 0 48px -6px var(--accent-glow);
-}
-
-.over .peerName {
-  color: var(--accent);
+  transform: scale(1.14);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #0a0a0b;
 }
 
 /* --------------------------------------------------------------------- */
@@ -233,9 +214,9 @@
   left: 0;
   top: 0;
   transform: translate(-50%, -50%);
-  width: min(22rem, 80vw);
+  width: min(21rem, 80vw);
   text-align: center;
-  color: var(--ink-faint);
+  color: var(--ink-3);
   font-size: 0.8125rem;
   line-height: 1.6;
   animation: fade 0.8s var(--ease-out) 0.3s backwards;
@@ -243,9 +224,9 @@
 
 .emptyTitle {
   display: block;
-  color: var(--ink-dim);
+  color: var(--ink-2);
   font-size: 0.9375rem;
-  font-weight: 550;
+  font-weight: 520;
   margin-bottom: 0.3rem;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.012em;
 }

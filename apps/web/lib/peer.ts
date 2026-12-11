@@ -53,6 +53,8 @@ export class PeerLink {
   private readonly startedAt = performance.now();
   private remoteDescriptionSet = false;
   private readonly queuedCandidates: RTCIceCandidateInit[] = [];
+  private backlog: MessageEvent[] = [];
+  private buffering = true;
 
   constructor(options: PeerLinkOptions) {
     this.options = options;
@@ -141,6 +143,22 @@ export class PeerLink {
     await this.handleSignal(payload);
   }
 
+  /**
+   * Messages that landed before anything was listening.
+   *
+   * The channel opens on both sides at once, so the initiator can send its
+   * first frame before the answering side has built a TransferSession around
+   * the channel. Without this those frames are delivered to no one and simply
+   * vanish — which is survivable for a file, whose offer is retried by the
+   * user, but loses a text message outright.
+   */
+  takeBacklog(): MessageEvent[] {
+    this.buffering = false;
+    const events = this.backlog;
+    this.backlog = [];
+    return events;
+  }
+
   close(): void {
     this.unsubscribe();
     this.pc.close();
@@ -153,7 +171,15 @@ export class PeerLink {
     // dropped. Out-of-order delivery is handled above this layer by writing
     // chunks at their offset, but the channel itself stays reliable.
     const channel = this.pc.createDataChannel("slipway", { ordered: true });
+    return this.watch(channel);
+  }
+
+  /** Holds onto anything the channel delivers until a consumer takes over. */
+  private watch(channel: RTCDataChannel): RTCDataChannel {
     channel.binaryType = "arraybuffer";
+    channel.addEventListener("message", (event) => {
+      if (this.buffering) this.backlog.push(event);
+    });
     return channel;
   }
 
@@ -167,8 +193,7 @@ export class PeerLink {
         "datachannel",
         (event) => {
           clearTimeout(timer);
-          event.channel.binaryType = "arraybuffer";
-          resolve(event.channel);
+          resolve(this.watch(event.channel));
         },
         { once: true },
       );

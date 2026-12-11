@@ -35,13 +35,6 @@ export function TransferCard({
     <>
       <div className={styles.dial}>
         <svg className={styles.ring} viewBox="0 0 152 152" aria-hidden>
-          <defs>
-            <linearGradient id="slipwayRing" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#6c8cff" />
-              <stop offset="55%" stopColor="#9d6cff" />
-              <stop offset="100%" stopColor="#4fd1ff" />
-            </linearGradient>
-          </defs>
           <circle
             className={styles.ringTrack}
             cx="76"
@@ -173,7 +166,7 @@ function Status({
       return <p className={styles.status}>The other device declined.</p>;
     case "failed":
       return (
-        <p className={`${styles.status} ${ui.bad}`}>
+        <p className={`${styles.status} ${ui.alert}`}>
           {transfer.error ?? "Transfer failed."}
         </p>
       );

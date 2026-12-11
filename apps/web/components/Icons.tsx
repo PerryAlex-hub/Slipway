@@ -123,3 +123,12 @@ export function DownloadIcon({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
+
+export function TextIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg {...base} width={size} height={size} viewBox="0 0 24 24">
+      <path d="M20 14.5a2.5 2.5 0 0 1-2.5 2.5H9l-4 3.2V17H6.5A2.5 2.5 0 0 1 4 14.5v-8A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5z" />
+      <path d="M8.5 8.8h7M8.5 12h4.5" />
+    </svg>
+  );
+}

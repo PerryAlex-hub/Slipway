@@ -7,7 +7,7 @@
 }
 
 .grid dt {
-  color: var(--ink-faint);
+  color: var(--ink-3);
 }
 
 .grid dd {
@@ -24,35 +24,33 @@
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  background: var(--glass-strong);
-  border: 1px solid var(--hairline);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
 }
 
 .pillOk {
-  color: var(--ok);
-  border-color: rgb(73 224 139 / 0.3);
-  background: rgb(73 224 139 / 0.1);
+  color: var(--ink);
+  border-color: var(--line-3);
 }
 
 .pillBad {
-  color: var(--bad);
-  border-color: rgb(255 107 122 / 0.3);
-  background: rgb(255 107 122 / 0.1);
+  color: var(--alert);
+  border-color: rgb(224 112 108 / 0.35);
 }
 
 .note {
   font-size: 0.75rem;
   line-height: 1.6;
-  color: var(--ink-faint);
+  color: var(--ink-3);
   margin: 0 0 1rem;
   padding: 0.7rem 0.85rem;
   border-radius: var(--r-sm);
-  background: var(--glass);
-  border: 1px solid var(--hairline);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
 }
 
 .note code {
-  color: var(--ink-dim);
+  color: var(--ink-2);
   font-size: 0.6875rem;
 }
 
@@ -64,8 +62,8 @@
   overflow-y: auto;
   padding: 0.65rem 0.8rem;
   border-radius: var(--r-sm);
-  background: rgb(0 0 0 / 0.35);
-  border: 1px solid var(--hairline);
+  background: rgb(0 0 0 / 0.3);
+  border: 1px solid var(--line);
 }
 
 .entry {
@@ -74,6 +72,6 @@
 }
 
 .time {
-  color: var(--ink-faint);
+  color: var(--ink-3);
   white-space: nowrap;
 }

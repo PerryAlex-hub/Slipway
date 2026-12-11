@@ -14,14 +14,13 @@
 }
 
 .ringTrack {
-  stroke: rgb(255 255 255 / 0.07);
+  stroke: rgb(255 255 255 / 0.08);
 }
 
 .ringFill {
-  stroke: url(#slipwayRing);
+  stroke: var(--ink);
   stroke-linecap: round;
   transition: stroke-dashoffset 0.35s var(--ease-out);
-  filter: drop-shadow(0 0 7px rgb(108 140 255 / 0.55));
 }
 
 .dialInner {
@@ -33,7 +32,7 @@
 
 .percent {
   font-size: 1.75rem;
-  font-weight: 640;
+  font-weight: 560;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -41,7 +40,7 @@
 
 .dialLabel {
   font-size: 0.6875rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
@@ -52,10 +51,9 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: #06220f;
-  background: var(--ok);
-  box-shadow: 0 0 34px -6px rgb(73 224 139 / 0.6);
-  animation: pop 0.5s var(--ease-spring);
+  color: #0a0a0b;
+  background: var(--ink);
+  animation: pop 0.45s var(--ease-spring);
 }
 
 @keyframes pop {
@@ -77,15 +75,15 @@
 .fileName {
   display: block;
   font-size: 0.9375rem;
-  font-weight: 560;
-  letter-spacing: -0.012em;
+  font-weight: 520;
+  letter-spacing: -0.014em;
   word-break: break-all;
   margin-bottom: 0.1rem;
 }
 
 .fileSize {
   font-size: 0.8125rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 
@@ -95,8 +93,8 @@
   gap: 0.5rem;
   padding: 0.75rem 0;
   margin-bottom: 1rem;
-  border-top: 1px solid var(--hairline);
-  border-bottom: 1px solid var(--hairline);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
 .stat {
@@ -107,13 +105,13 @@
 
 .statValue {
   font-size: 0.875rem;
-  font-weight: 560;
+  font-weight: 520;
   font-variant-numeric: tabular-nums;
 }
 
 .statLabel {
   font-size: 0.625rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
   text-transform: uppercase;
   letter-spacing: 0.09em;
 }
@@ -122,7 +120,7 @@
   text-align: center;
   font-size: 0.8125rem;
   margin: 0 0 1rem;
-  color: var(--ink-dim);
+  color: var(--ink-2);
 }
 
 .actions {
@@ -138,5 +136,5 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: var(--ok);
+  color: var(--ink-2);
 }
