@@ -73,6 +73,10 @@ export const viewport: Viewport = {
   // light scheme from before the palette was cut back to a single scale.
   themeColor: "#0a0a0b",
   colorScheme: "dark",
+  // Shrink the layout viewport when the on-screen keyboard opens, so a
+  // bottom-docked sheet rides above it instead of sitting behind it. This
+  // is the whole fix for "I cannot see the code boxes while typing".
+  interactiveWidget: "resizes-content",
 };
 
 /**

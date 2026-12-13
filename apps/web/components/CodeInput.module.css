@@ -1,15 +1,23 @@
 .boxes {
   display: flex;
-  gap: 0.4rem;
+  /*
+   * Six boxes have to fit across the narrowest phone, so the gap gives way
+   * before the boxes do.
+   */
+  gap: clamp(0.25rem, 1.6vw, 0.4rem);
   justify-content: center;
+  width: 100%;
+  min-width: 0;
   margin: 0.5rem 0 1.25rem;
 }
 
 .box {
-  flex: 1;
+  flex: 1 1 0;
   max-width: 3.1rem;
   aspect-ratio: 3 / 4;
   min-width: 0;
+  /* Fields are not text columns: stop iOS widening them to fit `size`. */
+  width: 0;
   padding: 0;
   text-align: center;
   border-radius: var(--r-md);

@@ -12,6 +12,12 @@
   padding: 1rem;
 }
 
+@media (max-width: 26rem) {
+  .backdrop {
+    padding: 0.625rem;
+  }
+}
+
 @media (min-width: 40rem) {
   .backdrop:not(.docked) {
     align-items: center;
@@ -35,12 +41,31 @@
 .sheet {
   position: relative;
   width: min(27rem, 100%);
+  /*
+   * A grid item's min-width is auto, so it refuses to shrink below the
+   * min-content width of what it holds — six code boxes plus padding came
+   * to 379px and pushed the whole sheet off a 375px screen, whatever the
+   * width above said. These two let the content be squeezed instead.
+   */
+  min-width: 0;
+  max-width: 100%;
+  /* Long sheets scroll rather than running off the top of a short screen. */
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: var(--r-xl);
   background: var(--surface);
   border: 1px solid var(--line-2);
   box-shadow: 0 30px 80px -24px rgb(0 0 0 / 0.95);
   padding: 1.5rem;
   animation: sheetIn 0.4s var(--ease-out);
+}
+
+/* Narrow phones: claw back the side margins the content needs. */
+@media (max-width: 26rem) {
+  .sheet {
+    padding: 1.25rem 1rem;
+  }
 }
 
 @keyframes sheetIn {
