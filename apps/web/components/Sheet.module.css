@@ -1,0 +1,90 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(6 6 7 / 0.66);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: fade 0.25s var(--ease-out);
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .backdrop {
+    align-items: center;
+  }
+}
+
+.sheet {
+  position: relative;
+  width: min(27rem, 100%);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 30px 80px -24px rgb(0 0 0 / 0.95);
+  padding: 1.5rem;
+  animation: sheetIn 0.4s var(--ease-out);
+}
+
+@keyframes sheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+  position: relative;
+}
+
+.titles {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.eyebrow {
+  font-size: 0.625rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 560;
+  letter-spacing: -0.022em;
+}
+
+.close {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+  background: transparent;
+  border: 1px solid var(--line);
+  transition:
+    color 0.2s var(--ease-out),
+    background 0.2s var(--ease-out);
+}
+
+.close:hover {
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.06);
+}

@@ -12,7 +12,7 @@ Everything else in this document follows from that.
 
 | Piece | Technology | Hosting |
 |---|---|---|
-| Web app (static) | Vite, React, TypeScript | Cloudflare Pages |
+| Web app (static) | Next.js 16, React 19, TypeScript | Any static host (Vercel, Cloudflare Pages) |
 | Signaling server | Node 24, Fastify, `ws` | Render free tier |
 | NAT discovery | Public STUN servers | — |
 | Relay | None | — |
@@ -114,6 +114,56 @@ writable.write({ type: "write", position: offset, data });
 ```
 
 Positional writes make out-of-order and parallel chunk arrival free.
+
+Where those bytes land depends on what the browser offers, best first:
+
+| Backend  | Needs                      | Behaviour                                        |
+| -------- | -------------------------- | ------------------------------------------------ |
+| `disk`   | File System Access API     | The user picks a real path at the accept step and bytes go straight there. Chromium today. |
+| `opfs`   | Origin-private file system | Real storage rather than RAM, handed over as a download when the transfer finishes. Safari 16.4+, Firefox 111+. |
+| `memory` | Nothing                    | Chunks held in an array. Only when neither of the above exists; size is capped by the tab. |
+
+The save picker has to be opened inside the click that accepted the transfer,
+or the browser blocks it as unprompted — so the accept step opens the sink
+before it sends `accept`, and the sender stays idle until it does.
+
+An `opfs` file outlives the transfer, because the download link is backed by
+it. That link dies with the page, so anything still in origin-private storage
+at startup is dead weight — unless an unfinished transfer still points at it,
+which is how resume survives a closed tab. The two stores are swept together:
+expired partials go first, and what remains names the files to keep.
+
+### Resume
+
+A transfer is identified by `sha256(name, size, lastModified)`, truncated to
+16 bytes. The sender has all three without reading a byte; hashing the
+contents would be exact, but it would mean reading the whole file before
+offering it — minutes of disk on a large one, before anything appears to
+happen.
+
+The receiver persists the chunk bitmap to IndexedDB as it writes, at most
+once every 1.5 seconds, alongside the sink descriptor. IndexedDB rather than
+localStorage because a `FileSystemFileHandle` is structured-cloneable but not
+serialisable to a string: storing the handle is what lets a later visit keep
+writing to the file the user chose.
+
+Offered a file whose id it recognises, the receiver reopens that file and
+replies `accept` carrying the bitmap, base64-encoded. The sender skips every
+chunk that is set. Nothing else is needed — the bitmap is the whole of the
+state, which is why resume cost almost nothing to add once chunks were
+verified and positionally written.
+
+Two deliberate choices:
+
+- **Cancel discards, interruption keeps.** Someone who presses Cancel does
+  not want the bytes, so the partial file is deleted. A dropped connection
+  keeps it.
+- **A failed reopen starts over rather than failing.** If the user revoked
+  permission or deleted the file, the transfer restarts from zero. A slow
+  transfer beats no transfer.
+
+Resume needs real storage, so it does not apply to the `memory` backend:
+there is nothing to come back to.
 
 ### Backpressure
 

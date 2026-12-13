@@ -4,20 +4,25 @@
   "private": true,
   "description": "Send any file, any size, to anyone, anywhere. Peer-to-peer, resumable, never stored.",
   "license": "MIT",
-  "packageManager": "pnpm@9.15.0",
   "engines": {
     "node": ">=24"
   },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "typecheck": "tsc --build",
+    "typecheck": "tsc --build && npm run typecheck --workspace @slipway/web",
+    "build": "tsc --build",
+    "clean": "tsc --build --clean",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
-    "lint": "eslint .",
-    "format": "prettier --write ."
+    "dev:signaling": "npm run dev --workspace @slipway/signaling",
+    "dev:web": "npm run dev --workspace @slipway/web"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^5.7.0",
-    "vitest": "^2.1.0"
+    "vitest": "^5.1.2"
   }
 }
