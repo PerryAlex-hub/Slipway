@@ -122,8 +122,13 @@ after ~15 minutes and drops every open WebSocket.
 
 ### Web app, on Vercel
 
-`vercel.json` covers it. Import the repo with the root directory left at the
-repository root — not `apps/web` — and set one environment variable:
+`apps/web/vercel.json` covers it. On the import screen Vercel detects both
+apps and offers to group them as a multi-service project; decline that and
+use **Import single project** on `web`, which sets the root directory to
+`apps/web` where the config lives. Services is a beta feature, and nothing
+here needs it: the backend is on Render.
+
+Then set one environment variable:
 
 ```
 NEXT_PUBLIC_SIGNALING_URL=wss://your-service.onrender.com/ws
@@ -134,10 +139,13 @@ Three things that are easy to get wrong:
 - **`wss://`, not `ws://`.** An HTTPS page cannot open an insecure socket.
 - **The variable is baked in at build time**, as every `NEXT_PUBLIC_` value
   is. Changing it in the dashboard does nothing until the next deploy.
-- **The build must run from the repository root.** `@slipway/protocol`
-  resolves to its compiled `dist/`, which is not committed, so
-  `next build` on its own fails on a clean checkout with an unresolved
-  import. The configured build command compiles the workspace first.
+- **The build must run from the repository root**, which is why both
+  commands begin `cd ../..`. `@slipway/protocol` resolves to its compiled
+  `dist/`, which is not committed, so `next build` on its own fails on a
+  clean checkout with an unresolved import. The lockfile is at the root
+  too, so the install has to happen there as well. Leave *Include source
+  files outside of the Root Directory* on — it is the default, and without
+  it `cd ../..` cannot reach anything.
 
 `framework` is `null` on purpose. The export is plain static files, so there
 is nothing for a Next.js adapter to do, and bypassing it means the output is

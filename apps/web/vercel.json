@@ -2,9 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
 
   "framework": null,
-  "installCommand": "npm ci",
-  "buildCommand": "npm run build && npm run build --workspace @slipway/web",
-  "outputDirectory": "apps/web/out",
+  "installCommand": "cd ../.. && npm ci",
+  "buildCommand": "cd ../.. && npm run build && npm run build --workspace @slipway/web",
+  "outputDirectory": "out",
   "trailingSlash": true,
 
   "headers": [
