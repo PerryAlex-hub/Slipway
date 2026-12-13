@@ -13,9 +13,23 @@
 }
 
 @media (min-width: 40rem) {
-  .backdrop {
+  .backdrop:not(.docked) {
     align-items: center;
   }
+}
+
+/*
+ * Docked: stays at the bottom at every width, and the veil thins towards
+ * the top so the graph above stays readable while bytes are moving.
+ */
+.docked {
+  background: linear-gradient(
+    to top,
+    rgb(6 6 7 / 0.88) 30%,
+    rgb(6 6 7 / 0.1) 100%
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .sheet {

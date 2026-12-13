@@ -65,6 +65,15 @@ export function useSlipway() {
   const [receivedText, setReceivedText] = useState<ReceivedText | null>(null);
   const [facts, setFacts] = useState<ConnectionFacts | null>(null);
   const [connectionState, setConnectionState] = useState<string>("—");
+
+  /**
+   * The peer this device currently has a channel open to.
+   *
+   * Kept as the whole PeerInfo rather than an id because a peer reached by
+   * code is not in the local room, so there is nothing to look the id up
+   * against — the graph draws it from this alone.
+   */
+  const [linkedPeer, setLinkedPeer] = useState<PeerInfo | null>(null);
   const [log, setLog] = useState<LogEntry[]>([]);
 
   const signalingRef = useRef<SignalingClient | null>(null);
@@ -171,6 +180,7 @@ export function useSlipway() {
       linkRef.current = link;
 
       setTransfer((current) => current ?? null);
+      setLinkedPeer(peer);
       note(`Connecting to ${peer.name}`);
 
       const opening = link.open();
@@ -464,6 +474,7 @@ export function useSlipway() {
     setReceived(null);
     setReceivedText(null);
     setConnectionState("—");
+    setLinkedPeer(null);
   }, []);
 
   return {
@@ -477,6 +488,7 @@ export function useSlipway() {
     receivedText,
     facts,
     connectionState,
+    linkedPeer,
     networkType: typeof navigator === "undefined" ? "unknown" : detectNetworkType(),
     log,
     sendTo,

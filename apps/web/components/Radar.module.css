@@ -81,6 +81,81 @@
 }
 
 /* --------------------------------------------------------------------- */
+/* The web                                                                */
+/* --------------------------------------------------------------------- */
+
+/*
+ * Edges are drawn in one SVG centred on the origin, in the same pixel frame
+ * the peer buttons are positioned in, so a node and its edge cannot drift
+ * apart. It sits under the nodes and takes no pointer events.
+ */
+.web {
+  position: absolute;
+  left: -600px;
+  top: -600px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.edge {
+  stroke: rgb(255 255 255 / 0.16);
+  stroke-width: 1;
+  stroke-dasharray: 2.5 6;
+  animation: thread 0.6s var(--ease-out) backwards;
+}
+
+/* The peer we actually have a channel to: solid, and brighter. */
+.edgeOn {
+  stroke: rgb(255 255 255 / 0.3);
+  stroke-dasharray: none;
+}
+
+/*
+ * A short dash travelling the length of the edge. Animating dashoffset
+ * rather than moving an element keeps it on the compositor and means the
+ * pulse follows the line exactly, whatever its angle or length.
+ */
+.pulse {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 16 400;
+  animation: travel 1.5s linear infinite;
+}
+
+/* Receiving: run it the other way, so the picture matches the bytes. */
+.inbound {
+  animation-direction: reverse;
+}
+
+/* Still negotiating: slower, dimmer, and it does not yet mean throughput. */
+.seeking {
+  stroke: rgb(255 255 255 / 0.45);
+  stroke-dasharray: 7 400;
+  animation-duration: 2.6s;
+}
+
+@keyframes thread {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 36;
+  }
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes travel {
+  from {
+    stroke-dashoffset: 416;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* --------------------------------------------------------------------- */
 /* Self                                                                   */
 /* --------------------------------------------------------------------- */
 
@@ -112,6 +187,30 @@
   inset: -0.6rem;
   border-radius: 50%;
   border: 1px solid rgb(255 255 255 / 0.12);
+}
+
+/* Both ends of a live link carry the same ring, so the pair reads as one. */
+.selfLive::after {
+  border-color: rgb(255 255 255 / 0.4);
+  animation: halo 2.4s ease-in-out infinite;
+}
+
+.peerLive .peerNode {
+  border-color: var(--line-3);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+@keyframes halo {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.09);
+    opacity: 0.3;
+  }
 }
 
 .selfMeta {
@@ -179,6 +278,12 @@
   background: var(--surface-2);
 }
 
+/* Reached by code, not found nearby: the ring is broken to say so. */
+.peerRemote {
+  border-style: dashed;
+  border-color: var(--line-3);
+}
+
 .peerName {
   font-size: 0.8125rem;
   font-weight: 520;
@@ -229,4 +334,19 @@
   font-weight: 520;
   margin-bottom: 0.3rem;
   letter-spacing: -0.012em;
+}
+
+/*
+ * With motion off, a travelling dash would freeze as a stub near the origin
+ * and read as a broken line. Show the whole edge lit instead.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    stroke-dasharray: none;
+    opacity: 0.55;
+  }
+
+  .edge {
+    stroke-dashoffset: 0;
+  }
 }

@@ -11,7 +11,7 @@ import {
   TextIcon,
 } from "@/components/Icons";
 import { InviteCard } from "@/components/InviteCard";
-import { Radar } from "@/components/Radar";
+import { Radar, type Flow, type LinkState } from "@/components/Radar";
 import { Sheet } from "@/components/Sheet";
 import { TextComposer, TextMessage } from "@/components/TextCard";
 import { TransferCard } from "@/components/TransferCard";
@@ -63,6 +63,19 @@ export default function Home() {
   };
 
   const transfer = slipway.transfer;
+
+  // What the graph should show on the edge to the peer we are linked to.
+  const linkState: LinkState =
+    slipway.connectionState === "connected"
+      ? "connected"
+      : slipway.linkedPeer
+        ? "connecting"
+        : "idle";
+
+  // Only an active transfer has a direction worth animating. A finished or
+  // failed one would otherwise leave the edge pulsing for ever.
+  const flow: Flow = transfer?.status === "active" ? transfer.direction : null;
+
   const showInvite = slipway.invite !== null && transfer?.status === "pairing";
   const showTransfer = transfer !== null && !showInvite;
   const isText = transfer?.kind === "text";
@@ -92,7 +105,14 @@ export default function Home() {
       <div className={styles.grain} />
 
       {slipway.phase !== "offline" && (
-        <Radar self={slipway.self} peers={slipway.peers} onSend={slipway.sendTo} />
+        <Radar
+          self={slipway.self}
+          peers={slipway.peers}
+          linkedPeer={slipway.linkedPeer}
+          linkState={linkState}
+          flow={flow}
+          onSend={slipway.sendTo}
+        />
       )}
 
       <header className={styles.top}>
@@ -225,6 +245,7 @@ export default function Home() {
               : "Transfer"
           }
           onClose={transfer.status === "done" ? slipway.cancel : undefined}
+          anchor={transfer.status === "active" ? "bottom" : "center"}
         >
           <TransferCard
             transfer={transfer}

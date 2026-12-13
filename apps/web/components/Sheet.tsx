@@ -7,16 +7,23 @@ import styles from "./Sheet.module.css";
 /**
  * Modal surface: a bottom sheet on phones, a centred card on wider screens.
  * Everything that interrupts the radar goes through this.
+ *
+ * `anchor="bottom"` keeps it docked at every width and lightens what is
+ * behind it. That is for a transfer already under way: the decision has
+ * been made, so the surface should stop covering the graph that is showing
+ * the bytes moving.
  */
 export function Sheet({
   eyebrow,
   title,
   onClose,
+  anchor = "center",
   children,
 }: {
   eyebrow?: string;
   title: string;
   onClose?: (() => void) | undefined;
+  anchor?: "center" | "bottom";
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -30,7 +37,7 @@ export function Sheet({
 
   return (
     <div
-      className={styles.backdrop}
+      className={`${styles.backdrop} ${anchor === "bottom" ? styles.docked : ""}`}
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose?.();
       }}
