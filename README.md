@@ -4,7 +4,7 @@
 
 A slipway is the ramp where boats slide into the water — things pass over it and leave, nothing stays. That's the architecture: files move directly between two browsers over an encrypted peer-to-peer connection, and the server never sees a single byte of them.
 
-> Status: early development. Nothing here works yet.
+> **Status: live at [slipway-beta.vercel.app](https://slipway-beta.vercel.app).** File and text transfers, pairing by radar, code, link or QR, and resume after a disconnect all work. Folder transfers are next.
 
 ---
 
@@ -32,10 +32,10 @@ Slipway fixes both.
 
 ## How it works
 
-1. Sender picks a file. The browser hashes it into chunks and builds a **manifest** — a list of chunk hashes plus a root hash that becomes the transfer's identity.
+1. Sender picks a file. The browser splits it into chunks and derives an ID from its name, size and last-modified time, so the same file is recognised on a second attempt.
 2. The two devices find each other three ways: a radar of devices on the same network, a 6-digit code, or a link/QR.
 3. They exchange connection details through a tiny signaling server and establish a direct **WebRTC data channel**. The server's job ends there.
-4. Chunks stream directly between devices. The receiver writes each one straight to disk at its correct offset and verifies it against the manifest.
+4. Chunks stream directly between devices, each with its SHA-256 hash. The receiver verifies every chunk before writing it to storage at its correct offset.
 5. Progress is a bitmap in IndexedDB. On reconnect, the receiver tells the sender which chunks it already has and transfer resumes with the remainder.
 
 The signaling server handles a few kilobytes per transfer regardless of file size. A 100GB transfer costs roughly 3KB of server traffic.
@@ -161,7 +161,7 @@ exactly what `npm run build` produces locally.
 - [x] Signal relay for SDP and ICE
 - [x] Resume re-registration by session ID
 - [x] Metrics endpoint — connection outcomes by network type
-- [ ] Deploy to Render with keep-alive (configured, not yet deployed)
+- [x] Deploy to Render
 
 **Milestone:** a deliberately ugly test page that opens a data channel between two devices on different networks, one on mobile data, and moves a file. Everything after that is engineering; everything before it is risk.
 
@@ -171,7 +171,8 @@ exactly what `npm run build` produces locally.
 - [ ] Confirmed working between two real devices on different networks
 
 **Then**
-- [ ] Manifest with per-chunk BLAKE3 hashes
+- [x] Per-chunk SHA-256 verification
+- [ ] Manifest with a root hash for the whole file
 - [x] Streaming writes to storage, so size is bounded by the disk and not by RAM
 - [x] Resume across tab close — the receiver keeps a chunk bitmap and the sender skips what is already there
 - [ ] Fingerprint verification phrase
